@@ -11,6 +11,7 @@ import { Button, ErrorText, TextField } from '@/components/ui/form';
 import { Spacing } from '@/constants/theme';
 import { typeIcon } from '@/domain/action-types';
 import { paymentStatus, type Settlement, type Transfer } from '@/domain/budget';
+import { formatDateValue } from '@/domain/dates';
 import { splitDateTime } from '@/domain/money';
 import { formatMoney } from '@/i18n';
 import {
@@ -161,10 +162,16 @@ export default function TripScreen() {
 }
 
 /** One line of the plan: icon, name, departure → arrival, payment status, price. */
-function EventRow({ action, status }: { action: ActionRecord; status: keyof typeof STATUS_COLORS }) {
-  const { t } = useTranslation();
+function EventRow({
+  action,
+  status,
+}: {
+  action: ActionRecord;
+  status: keyof typeof STATUS_COLORS;
+}) {
+  const { t, i18n } = useTranslation();
   const start = splitDateTime(action.start_at);
-  const when = [start.date, start.time].filter(Boolean).join(' ');
+  const when = [formatDateValue(start.date, i18n.language), start.time].filter(Boolean).join(' ');
   const where = [action.start_name, action.end_name].filter(Boolean).join(' → ');
   return (
     <Link href={{ pathname: '/action/[id]', params: { id: action.id } }} asChild>
@@ -176,11 +183,11 @@ function EventRow({ action, status }: { action: ActionRecord; status: keyof type
               {action.name}
               {action.private ? ' 🔒' : ''}
             </ThemedText>
-            {(when || where) && (
+            {when || where ? (
               <ThemedText type="small" themeColor="textSecondary">
                 {[when, where].filter(Boolean).join(' · ')}
               </ThemedText>
-            )}
+            ) : null}
           </View>
           <View style={styles.right}>
             <View style={[styles.dot, { backgroundColor: STATUS_COLORS[status] }]} />

@@ -7,6 +7,7 @@ import { cardStyles } from '@/components/budget-view';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { DateTimeField } from '@/components/ui/date-time-field';
 import { Button, Chip, ChipRow, ErrorText, TextField, ToggleRow } from '@/components/ui/form';
 import { Spacing } from '@/constants/theme';
 import { ACTION_TYPES, CATEGORIES, PAYMENT_METHODS } from '@/domain/action-types';
@@ -280,19 +281,19 @@ export default function ActionScreen() {
       />
       <View style={styles.row}>
         <View style={styles.grow}>
-          <TextField
+          <DateTimeField
+            mode="date"
             label={t('action.date')}
             value={form.startDate}
-            onChangeText={(v) => set('startDate', v)}
-            placeholder="2027-03-12"
+            onChange={(v) => set('startDate', v)}
           />
         </View>
         <View style={styles.grow}>
-          <TextField
+          <DateTimeField
+            mode="time"
             label={t('action.time')}
             value={form.startTime}
-            onChangeText={(v) => set('startTime', v)}
-            placeholder="15:14"
+            onChange={(v) => set('startTime', v)}
           />
         </View>
       </View>
@@ -307,19 +308,21 @@ export default function ActionScreen() {
       />
       <View style={styles.row}>
         <View style={styles.grow}>
-          <TextField
+          <DateTimeField
+            mode="date"
             label={t('action.date')}
             value={form.endDate}
-            onChangeText={(v) => set('endDate', v)}
-            placeholder="2027-03-13"
+            onChange={(v) => set('endDate', v)}
+            fallback={form.startDate}
           />
         </View>
         <View style={styles.grow}>
-          <TextField
+          <DateTimeField
+            mode="time"
             label={t('action.time')}
             value={form.endTime}
-            onChangeText={(v) => set('endTime', v)}
-            placeholder="12:23"
+            onChange={(v) => set('endTime', v)}
+            fallback={form.startTime}
           />
         </View>
       </View>
