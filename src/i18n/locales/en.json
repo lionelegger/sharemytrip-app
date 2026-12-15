@@ -1,0 +1,29 @@
+{
+  "app": {
+    "name": "Share My Trip",
+    "tagline": "Plan, map and budget your trips with friends."
+  },
+  "tabs": {
+    "trips": "Trips",
+    "explore": "Explore"
+  },
+  "budget": {
+    "title": "Budget",
+    "demoTitle": "Example trip",
+    "paid": "Paid",
+    "share": "Trip share",
+    "stillToPay": "Still to pay",
+    "toVendors": "Left to pay to vendors",
+    "whoRefundsWhom": "Who refunds whom",
+    "pays": "{{from}} pays {{amount}} to {{to}}",
+    "paysVendors": "{{from}} still owes {{amount}} for bookings",
+    "allSettled": "Everyone is settled."
+  },
+  "status": {
+    "not_priced": "Not priced",
+    "nothing_paid": "Nothing paid",
+    "partially_paid": "Partially paid",
+    "all_paid": "All paid",
+    "overpaid": "Overpaid"
+  }
+}

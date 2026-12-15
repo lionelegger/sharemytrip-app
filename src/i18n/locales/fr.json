@@ -1,0 +1,29 @@
+{
+  "app": {
+    "name": "Share My Trip",
+    "tagline": "Planifiez, cartographiez et budgétez vos voyages entre amis."
+  },
+  "tabs": {
+    "trips": "Voyages",
+    "explore": "Explorer"
+  },
+  "budget": {
+    "title": "Budget",
+    "demoTitle": "Voyage d'exemple",
+    "paid": "Payé",
+    "share": "Part du voyage",
+    "stillToPay": "Reste à payer",
+    "toVendors": "Reste à payer aux prestataires",
+    "whoRefundsWhom": "Qui rembourse qui",
+    "pays": "{{from}} verse {{amount}} à {{to}}",
+    "paysVendors": "{{from}} doit encore {{amount}} pour les réservations",
+    "allSettled": "Tout le monde est quitte."
+  },
+  "status": {
+    "not_priced": "Sans prix",
+    "nothing_paid": "Rien payé",
+    "partially_paid": "Partiellement payé",
+    "all_paid": "Tout payé",
+    "overpaid": "Trop payé"
+  }
+}

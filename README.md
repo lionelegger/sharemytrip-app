@@ -1,0 +1,51 @@
+# Share My Trip
+
+Plan, map and budget a trip with friends. Each trip event (flight, hotel,
+museum…) can be shared between some of the travellers, anyone can pay for it,
+and the app works out what everyone still has to pay and who should refund whom.
+
+A rewrite of the 2016 CakePHP project
+([lionelegger/ShareMyTrip](https://github.com/lionelegger/ShareMyTrip)) for
+iPhone, Android and the web from one codebase.
+
+## Stack
+
+- [Expo](https://expo.dev) (React Native + TypeScript), Expo Router: iOS, Android and web
+- [Supabase](https://supabase.com): Postgres, auth, row-level security, realtime
+- i18next + expo-localization: English by default, French included
+- Vitest for the cost-sharing engine
+
+## Project layout
+
+| Path | What it holds |
+| --- | --- |
+| `src/app/` | Screens (every file is a route) |
+| `src/domain/budget.ts` | Cost-sharing engine: payment status, shares, balances, who refunds whom |
+| `src/i18n/` | Translations; add a language by adding a JSON file in `locales/` |
+| `supabase/migrations/` | Database schema and access rules |
+
+## Getting started
+
+Needs Node.js 22 (arm64 on Apple Silicon).
+
+```bash
+npm install
+npm run web        # web version at http://localhost:8081
+npm start          # then scan the QR code with Expo Go on a phone
+npm test           # cost-sharing engine tests
+```
+
+## Money
+
+Amounts are integers in cents of the trip currency. A price or payment in
+another currency stores its rate to the trip currency and is converted before
+it reaches the engine.
+
+## Roadmap
+
+1. Connect Supabase: sign-in, trips, members, actions, payments
+2. Trip screens: plan (timeline), budget, map
+3. Invite friends by link
+4. Record refunds from the "who refunds whom" list
+5. Currency rates from an API; offline mode
+6. Store releases with EAS
