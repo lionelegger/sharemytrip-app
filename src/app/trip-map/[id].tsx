@@ -76,8 +76,12 @@ export default function TripMapScreen() {
   const missing = actions.length - items.length;
   return (
     <View style={styles.screen}>
-      <Stack.Screen options={{ title: trip.name }} />
-      <TripNav tripId={trip.id} active="map" />
+      <Stack.Screen
+        options={{
+          title: trip.name,
+          headerRight: () => <TripNav tripId={trip.id} active="map" />,
+        }}
+      />
       {items.length === 0 ? (
         <View style={styles.message}>
           <ThemedText themeColor="textSecondary" style={styles.center}>

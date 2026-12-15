@@ -63,18 +63,9 @@ export default function TripScreen() {
       <Stack.Screen
         options={{
           title: trip.name,
-          headerRight: isOwner
-            ? () => (
-                <Link href={{ pathname: '/trip-settings/[id]', params: { id: trip.id } }} asChild>
-                  <Pressable accessibilityRole="button" hitSlop={8} style={styles.settings}>
-                    <ThemedText style={styles.settingsText}>⚙︎ {t('tripSettings.title')}</ThemedText>
-                  </Pressable>
-                </Link>
-              )
-            : undefined,
+          headerRight: () => <TripNav tripId={trip.id} active="plan" settings={isOwner} />,
         }}
       />
-      <TripNav tripId={trip.id} active="plan" />
       <Screen inTabs={false}>
         {actions.length === 0 && (
           <ThemedText themeColor="textSecondary">{t('trips.noActions')}</ThemedText>
@@ -149,8 +140,6 @@ const styles = StyleSheet.create({
   },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
   legendPill: { width: 22, height: 12, borderRadius: 6 },
-  settings: { paddingHorizontal: Spacing.two },
-  settingsText: { color: '#ffffff', fontSize: 18 },
   addEvent: { paddingVertical: Spacing.two },
   addEventText: { color: Palette.primary },
 });

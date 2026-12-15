@@ -79,8 +79,12 @@ export default function TripBudgetScreen() {
 
   return (
     <View style={styles.screen}>
-      <Stack.Screen options={{ title: trip.name }} />
-      <TripNav tripId={trip.id} active="budget" />
+      <Stack.Screen
+        options={{
+          title: trip.name,
+          headerRight: () => <TripNav tripId={trip.id} active="budget" />,
+        }}
+      />
       <Screen inTabs={false}>
         {actions.length === 0 ? (
           <ThemedText themeColor="textSecondary">{t('trips.noActions')}</ThemedText>
