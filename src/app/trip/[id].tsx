@@ -33,14 +33,19 @@ export default function TripScreen() {
 
   const load = useCallback(async () => {
     try {
-      const [tr, ms, as] = await Promise.all([getTrip(id), listMembers(id), listBudgetActions(id)]);
+      const tr = await getTrip(id);
+      if (!tr) {
+        setError(t('trips.notFound'));
+        return;
+      }
+      const [ms, as] = await Promise.all([listMembers(id), listBudgetActions(id)]);
       setTrip(tr);
       setMembers(ms);
       setActions(as);
     } catch (e) {
       setError((e as Error).message);
     }
-  }, [id]);
+  }, [id, t]);
 
   useFocusEffect(
     useCallback(() => {
@@ -74,42 +79,47 @@ export default function TripScreen() {
       <Stack.Screen options={{ title: trip?.name ?? '' }} />
       {trip && <ThemedText type="subtitle">{trip.name}</ThemedText>}
 
-      <ThemedText type="smallBold" style={cardStyles.section}>
-        {t('trips.members')}
-      </ThemedText>
-      <ThemedView type="backgroundElement" style={cardStyles.card}>
-        {members.map((m) => (
-          <View key={m.user_id} style={cardStyles.row}>
-            <ThemedText style={styles.grow}>{m.first_name || m.email}</ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">
-              {m.user_id === trip?.owner_id ? t('trips.owner') : m.email}
-            </ThemedText>
-          </View>
-        ))}
-      </ThemedView>
+      {!trip && <ErrorText message={error} />}
+      {trip && (
+        <>
+          <ThemedText type="smallBold" style={cardStyles.section}>
+            {t('trips.members')}
+          </ThemedText>
+          <ThemedView type="backgroundElement" style={cardStyles.card}>
+            {members.map((m) => (
+              <View key={m.user_id} style={cardStyles.row}>
+                <ThemedText style={styles.grow}>{m.first_name || m.email}</ThemedText>
+                <ThemedText type="small" themeColor="textSecondary">
+                  {m.user_id === trip?.owner_id ? t('trips.owner') : m.email}
+                </ThemedText>
+              </View>
+            ))}
+          </ThemedView>
 
-      {isOwner && (
-        <View style={styles.addMember}>
-          <TextField
-            label={t('trips.addMember')}
-            placeholder="friend@example.com"
-            value={email}
-            onChangeText={setEmail}
-            autoCapitalize="none"
-            keyboardType="email-address"
-          />
-          <Button title={t('trips.add')} onPress={addMember} busy={busy} variant="secondary" />
-        </View>
-      )}
-      <ErrorText message={error} />
+          {isOwner && (
+            <View style={styles.addMember}>
+              <TextField
+                label={t('trips.addMember')}
+                placeholder="friend@example.com"
+                value={email}
+                onChangeText={setEmail}
+                autoCapitalize="none"
+                keyboardType="email-address"
+              />
+              <Button title={t('trips.add')} onPress={addMember} busy={busy} variant="secondary" />
+            </View>
+          )}
+          <ErrorText message={error} />
 
-      <ThemedText type="smallBold" style={cardStyles.section}>
-        {t('budget.title')}
-      </ThemedText>
-      {trip && actions.length === 0 ? (
-        <ThemedText themeColor="textSecondary">{t('trips.noActions')}</ThemedText>
-      ) : (
-        trip && <BudgetView names={names} actions={actions} currency={trip.currency} />
+          <ThemedText type="smallBold" style={cardStyles.section}>
+            {t('budget.title')}
+          </ThemedText>
+          {trip && actions.length === 0 ? (
+            <ThemedText themeColor="textSecondary">{t('trips.noActions')}</ThemedText>
+          ) : (
+            trip && <BudgetView names={names} actions={actions} currency={trip.currency} />
+          )}
+        </>
       )}
     </Screen>
   );

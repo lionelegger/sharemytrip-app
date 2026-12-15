@@ -56,6 +56,7 @@
     "memberNotFound": "Nobody has signed up with this email yet.",
     "onlyOwnerAdds": "Only the trip owner can add travellers.",
     "owner": "owner",
-    "noActions": "No trip events yet: the budget will appear here."
+    "noActions": "No trip events yet: the budget will appear here.",
+    "notFound": "This trip does not exist or is not shared with you."
   }
 }

@@ -43,8 +43,9 @@ export async function createTrip(input: { name: string; currency: string; ownerI
   );
 }
 
-export async function getTrip(id: string): Promise<Trip> {
-  return check(await supabase.from('trips').select(TRIP_COLUMNS).eq('id', id).single());
+/** Returns null when the trip does not exist or is not shared with the user. */
+export async function getTrip(id: string): Promise<Trip | null> {
+  return check(await supabase.from('trips').select(TRIP_COLUMNS).eq('id', id).maybeSingle());
 }
 
 export async function listMembers(tripId: string): Promise<Member[]> {

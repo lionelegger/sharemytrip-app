@@ -56,6 +56,7 @@
     "memberNotFound": "Personne ne s’est encore inscrit avec cet email.",
     "onlyOwnerAdds": "Seul le propriétaire du voyage peut ajouter des voyageurs.",
     "owner": "propriétaire",
-    "noActions": "Pas encore d’événement : le budget apparaîtra ici."
+    "noActions": "Pas encore d’événement : le budget apparaîtra ici.",
+    "notFound": "Ce voyage n’existe pas ou n’est pas partagé avec vous."
   }
 }
