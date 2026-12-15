@@ -63,7 +63,8 @@
     "with": "With",
     "addRemove": "Add/Remove",
     "addFriends": "Add friends",
-    "plan": "Plan this trip"
+    "plan": "Plan this trip",
+    "beforeAfter": "Before/After"
   },
   "categories": {
     "travel": "Travel",

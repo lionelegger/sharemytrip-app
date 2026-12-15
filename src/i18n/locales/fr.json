@@ -63,7 +63,8 @@
     "with": "Avec",
     "addRemove": "Ajouter/Retirer",
     "addFriends": "Ajouter des amis",
-    "plan": "Planifier ce voyage"
+    "plan": "Planifier ce voyage",
+    "beforeAfter": "Avant/Après"
   },
   "categories": {
     "travel": "Transport",

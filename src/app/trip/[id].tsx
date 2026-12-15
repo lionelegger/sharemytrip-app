@@ -6,15 +6,14 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { BudgetView, cardStyles, STATUS_COLORS } from '@/components/budget-view';
 import { Avatar } from '@/components/avatar';
 import { Screen } from '@/components/screen';
-import { TypeIcon } from '@/components/type-icon';
+import { PlanAction } from '@/components/plan-action';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Button, ErrorText, TextField } from '@/components/ui/form';
 import { Palette, Spacing } from '@/constants/theme';
 import { paymentStatus, type Settlement, type Transfer } from '@/domain/budget';
-import { formatDateValue } from '@/domain/dates';
-import { splitDateTime } from '@/domain/money';
-import { formatMoney } from '@/i18n';
+import { pickerDate } from '@/domain/dates';
+import { groupByDay } from '@/domain/plan';
 import {
   listActions,
   listTransfers,
@@ -27,7 +26,7 @@ import { addMemberByEmail, getTrip, listMembers, type Member, type Trip } from '
 
 export default function TripScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { session } = useAuth();
   const [trip, setTrip] = useState<Trip | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
@@ -99,6 +98,7 @@ export default function TripScreen() {
 
   const names = Object.fromEntries(members.map((m) => [m.user_id, m.first_name || m.email || '?']));
   const budgetActions = toBudgetActions(actions);
+  const statusOf = new Map(actions.map((a, i) => [a.id, paymentStatus(budgetActions[i])]));
 
   return (
     <Screen inTabs={false}>
@@ -117,13 +117,22 @@ export default function TripScreen() {
         }}
       />
 
-      <ThemedText type="smallBold">{t('action.events')}</ThemedText>
       {actions.length === 0 && (
         <ThemedText themeColor="textSecondary">{t('trips.noActions')}</ThemedText>
       )}
-      {actions.map((a, i) => (
-        <EventRow key={a.id} action={a} status={paymentStatus(budgetActions[i])} />
+      {groupByDay(actions).map((day) => (
+        <View key={day.date ?? 'undated'}>
+          <ThemedText style={styles.day}>
+            {day.date ? dayTitle(day.date, i18n.language) : t('trips.beforeAfter')}
+          </ThemedText>
+          <View style={styles.dayActions}>
+            {day.items.map((a) => (
+              <PlanAction key={a.id} action={a} color={STATUS_COLORS[statusOf.get(a.id)!]} />
+            ))}
+          </View>
+        </View>
       ))}
+      {actions.length > 0 && <StatusLegend />}
       <Link href={{ pathname: '/action/[id]', params: { id: 'new', tripId: trip.id } }} asChild>
         <Pressable style={styles.addEvent}>
           <ThemedText type="smallBold" style={styles.addEventText}>
@@ -176,48 +185,49 @@ export default function TripScreen() {
   );
 }
 
-/** One line of the plan: icon, name, departure → arrival, payment status, price. */
-function EventRow({
-  action,
-  status,
-}: {
-  action: ActionRecord;
-  status: keyof typeof STATUS_COLORS;
-}) {
-  const { t, i18n } = useTranslation();
-  const start = splitDateTime(action.start_at);
-  const when = [formatDateValue(start.date, i18n.language), start.time].filter(Boolean).join(' ');
-  const where = [action.start_name, action.end_name].filter(Boolean).join(' → ');
+/** '12 March', the plan's day heading, as in the original. */
+function dayTitle(date: string, language: string): string {
+  return pickerDate('date', date).toLocaleDateString(language, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
+}
+
+/** The colour key under the plan, as in the original. */
+function StatusLegend() {
+  const { t } = useTranslation();
   return (
-    <Link href={{ pathname: '/action/[id]', params: { id: action.id } }} asChild>
-      <Pressable>
-        <ThemedView type="backgroundElement" style={[cardStyles.card, styles.event]}>
-          <TypeIcon typeKey={action.type_key} color={STATUS_COLORS[status]} />
-          <View style={styles.grow}>
-            <ThemedText type="smallBold">
-              {action.name}
-              {action.private ? ' 🔒' : ''}
-            </ThemedText>
-            {when || where ? (
-              <ThemedText type="small" themeColor="textSecondary">
-                {[when, where].filter(Boolean).join(' · ')}
-              </ThemedText>
-            ) : null}
-          </View>
-          <View style={styles.right}>
-            <ThemedText type="small" themeColor="textSecondary">
-              {action.price === null
-                ? t(`status.${status}`)
-                : formatMoney(action.price, action.currency ?? 'EUR')}
-            </ThemedText>
-          </View>
-        </ThemedView>
-      </Pressable>
-    </Link>
+    <View style={styles.legend}>
+      {(Object.keys(STATUS_COLORS) as (keyof typeof STATUS_COLORS)[]).map((status) => (
+        <View key={status} style={styles.legendItem}>
+          <View style={[styles.legendPill, { backgroundColor: STATUS_COLORS[status] }]} />
+          <ThemedText type="small" themeColor="textSecondary">
+            {t(`status.${status}`)}
+          </ThemedText>
+        </View>
+      ))}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  day: { fontSize: 30, lineHeight: 36, color: '#a3a3a3', marginTop: Spacing.three },
+  dayActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    columnGap: Spacing.three,
+  },
+  legend: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: Spacing.three,
+    marginTop: Spacing.two,
+  },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
+  legendPill: { width: 22, height: 12, borderRadius: 6 },
   settings: { paddingHorizontal: Spacing.two },
   settingsText: { color: '#ffffff', fontSize: 18 },
   member: { alignItems: 'center', gap: Spacing.three },
