@@ -1,4 +1,4 @@
-import { useFocusEffect } from 'expo-router';
+import { Redirect, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet } from 'react-native';
@@ -9,11 +9,13 @@ import { ThemedText } from '@/components/themed-text';
 import { TripCard } from '@/components/trip-card';
 import { Button, ErrorText, TextField } from '@/components/ui/form';
 import { useAuth } from '@/lib/auth';
+import { pendingInvite } from '@/lib/invites';
 import { createTrip, listTrips, type TripWithMembers } from '@/lib/trips';
 
 export default function TripsScreen() {
   const { t } = useTranslation();
   const { session } = useAuth();
+  const [pending, setPending] = useState<string | null>(null);
   const [trips, setTrips] = useState<TripWithMembers[] | null>(null);
   const [name, setName] = useState('');
   const [currency, setCurrency] = useState('EUR');
@@ -21,6 +23,10 @@ export default function TripsScreen() {
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(() => {
+    // Back from signing in with an invite link: finish joining first.
+    const invite = pendingInvite();
+    setPending(invite);
+    if (invite) return;
     listTrips()
       .then(setTrips)
       .catch((e: Error) => setError(e.message));
@@ -44,6 +50,9 @@ export default function TripsScreen() {
     }
     setBusy(false);
   }
+
+  if (pending)
+    return <Redirect href={{ pathname: '/invite/[token]', params: { token: pending } }} />;
 
   return (
     <Screen>

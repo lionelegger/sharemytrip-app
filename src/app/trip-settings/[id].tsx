@@ -5,6 +5,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { cardStyles } from '@/components/budget-view';
 import { Screen } from '@/components/screen';
+import { TravellersSettings } from '@/components/travellers-settings';
 import { ThemedText } from '@/components/themed-text';
 import { DateTimeField } from '@/components/ui/date-time-field';
 import { Button, ErrorText, TextField } from '@/components/ui/form';
@@ -13,7 +14,7 @@ import { useAuth } from '@/lib/auth';
 import { confirm } from '@/lib/confirm';
 import { countActions, deleteTrip, getTrip, updateTrip, type Trip } from '@/lib/trips';
 
-/** The trip owner's settings: name, dates, currency, and deleting the trip. */
+/** The trip owner's settings: name, dates, currency, travellers, and deleting the trip. */
 export default function TripSettingsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useTranslation();
@@ -142,6 +143,8 @@ export default function TripSettingsScreen() {
 
       <ErrorText message={error} />
       <Button title={t('action.save')} onPress={save} busy={busy} />
+
+      <TravellersSettings trip={current} me={session.user.id} />
 
       <ThemedText type="smallBold" style={cardStyles.section}>
         {t('tripSettings.dangerZone')}

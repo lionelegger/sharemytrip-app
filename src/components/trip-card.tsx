@@ -65,7 +65,7 @@ export function TripCard({ trip, me }: { trip: TripWithMembers; me: string | und
             </View>
           ))}
           {isOwner ? (
-            <Link href={href} asChild>
+            <Link href={{ pathname: '/trip-settings/[id]', params: { id: trip.id } }} asChild>
               <Pressable style={styles.person} accessibilityRole="button">
                 <View style={styles.add}>
                   <ThemedText style={styles.plus}>+</ThemedText>

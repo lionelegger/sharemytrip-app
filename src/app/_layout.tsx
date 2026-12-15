@@ -81,6 +81,7 @@ function RootNavigator() {
         <Stack.Screen name="action/[id]" options={headerOptions} />
         <Stack.Screen name="trip-settings/[id]" options={headerOptions} />
       </Stack.Protected>
+      <Stack.Screen name="invite/[token]" options={headerOptions} />
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="sign-in" />
       </Stack.Protected>

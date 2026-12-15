@@ -164,5 +164,21 @@
     "delete": "Delete trip",
     "deleteTitle": "Delete “{{name}}”?",
     "deleteMessage": "All its events, payments and refunds will be deleted for every traveller. This cannot be undone."
+  },
+  "invite": {
+    "title": "Invitation",
+    "create": "Share an invite link",
+    "explain": "Anyone with the link can join this trip for 30 days, even without an account yet: they sign up first, then join.",
+    "shareMessage": "Join my trip “{{trip}}” on Share My Trip:",
+    "copied": "Link copied: paste it in a message or an email.",
+    "signInFirst": "You have been invited to a trip. Sign in, or create your account, to join it.",
+    "signIn": "Sign in or sign up",
+    "invitedBy": "{{name}} invites you to join",
+    "join": "Join this trip",
+    "open": "You are already in this trip: open it",
+    "invalid": "This invite link is no longer valid. Ask for a new one.",
+    "removeTitle": "Remove {{name}}?",
+    "removeMessage": "They will no longer see “{{trip}}”.",
+    "inUse": "{{name}} already shares events, payments or refunds in this trip, so they cannot be removed."
   }
 }

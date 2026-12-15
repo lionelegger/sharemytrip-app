@@ -164,5 +164,21 @@
     "delete": "Supprimer le voyage",
     "deleteTitle": "Supprimer « {{name}} » ?",
     "deleteMessage": "Tous ses événements, paiements et remboursements seront supprimés pour tous les voyageurs. C'est définitif."
+  },
+  "invite": {
+    "title": "Invitation",
+    "create": "Partager un lien d'invitation",
+    "explain": "Toute personne qui a le lien peut rejoindre ce voyage pendant 30 jours, même sans compte : elle s'inscrit d'abord, puis rejoint le voyage.",
+    "shareMessage": "Rejoins mon voyage « {{trip}} » sur Share My Trip :",
+    "copied": "Lien copié : colle-le dans un message ou un e-mail.",
+    "signInFirst": "Tu es invité à un voyage. Connecte-toi, ou crée ton compte, pour le rejoindre.",
+    "signIn": "Se connecter ou s'inscrire",
+    "invitedBy": "{{name}} t'invite à rejoindre",
+    "join": "Rejoindre ce voyage",
+    "open": "Tu fais déjà partie de ce voyage : ouvrir",
+    "invalid": "Ce lien d'invitation n'est plus valable. Demandes-en un nouveau.",
+    "removeTitle": "Retirer {{name}} ?",
+    "removeMessage": "Cette personne ne verra plus « {{trip}} ».",
+    "inUse": "{{name}} partage déjà des événements, paiements ou remboursements dans ce voyage : impossible de la retirer."
   }
 }
