@@ -25,8 +25,8 @@ export default function AppTabs() {
           <TabTrigger name="home" href="/" asChild>
             <TabButton>{t('tabs.trips')}</TabButton>
           </TabTrigger>
-          <TabTrigger name="explore" href="/explore" asChild>
-            <TabButton>{t('tabs.explore')}</TabButton>
+          <TabTrigger name="account" href="/account" asChild>
+            <TabButton>{t('tabs.account')}</TabButton>
           </TabTrigger>
         </CustomTabList>
       </TabList>

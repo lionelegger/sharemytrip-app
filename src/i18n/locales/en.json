@@ -5,7 +5,7 @@
   },
   "tabs": {
     "trips": "Trips",
-    "explore": "Explore"
+    "account": "Account"
   },
   "budget": {
     "title": "Budget",
@@ -25,5 +25,37 @@
     "partially_paid": "Partially paid",
     "all_paid": "All paid",
     "overpaid": "Overpaid"
+  },
+  "auth": {
+    "signIn": "Sign in",
+    "signUp": "Create account",
+    "email": "Email",
+    "password": "Password",
+    "firstName": "First name",
+    "switchToSignUp": "New here? Create an account",
+    "switchToSignIn": "Already have an account? Sign in",
+    "checkEmail": "Check your email to confirm your account, then sign in.",
+    "missingFields": "Please fill in every field."
+  },
+  "account": {
+    "title": "Account",
+    "signedInAs": "Signed in as {{email}}",
+    "signOut": "Sign out"
+  },
+  "trips": {
+    "title": "My trips",
+    "empty": "No trip yet. Create your first one below.",
+    "newTrip": "New trip",
+    "name": "Trip name",
+    "namePlaceholder": "Summer in Bali",
+    "currency": "Currency",
+    "create": "Create trip",
+    "members": "Travellers",
+    "addMember": "Add a traveller",
+    "add": "Add",
+    "memberNotFound": "Nobody has signed up with this email yet.",
+    "onlyOwnerAdds": "Only the trip owner can add travellers.",
+    "owner": "owner",
+    "noActions": "No trip events yet: the budget will appear here."
   }
 }

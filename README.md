@@ -28,6 +28,19 @@ iPhone, Android and the web from one codebase.
 
 Needs Node.js 22 (arm64 on Apple Silicon).
 
+1. Create a Supabase project, open **SQL Editor**, paste
+   `supabase/migrations/20261215000000_init.sql` and run it.
+2. Create a `.env.local` file at the root with the project's URL and
+   publishable key (Project Settings → API Keys). Both are public by design;
+   never put the secret key in the app.
+
+   ```
+   EXPO_PUBLIC_SUPABASE_URL=https://YOUR-PROJECT.supabase.co
+   EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+   ```
+
+3. Install and run:
+
 ```bash
 npm install
 npm run web        # web version at http://localhost:8081

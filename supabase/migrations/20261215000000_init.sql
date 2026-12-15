@@ -51,6 +51,8 @@ insert into public.payment_methods (key, sort_order) values
 
 create table public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
+  -- Copied from auth.users so travel companions can see who is who.
+  email text,
   first_name text not null default '',
   last_name text,
   avatar_url text,
@@ -203,8 +205,8 @@ security definer
 set search_path = ''
 as $$
 begin
-  insert into public.profiles (id, first_name)
-  values (new.id, coalesce(new.raw_user_meta_data ->> 'first_name', ''));
+  insert into public.profiles (id, email, first_name)
+  values (new.id, new.email, coalesce(new.raw_user_meta_data ->> 'first_name', ''));
   return new;
 end;
 $$;
@@ -229,6 +231,35 @@ $$;
 create trigger on_trip_created
   after insert on public.trips
   for each row execute function public.add_owner_as_member();
+
+-- The trip owner adds a member by email. Returns false when nobody has
+-- signed up with that email yet (invite links will cover that case later).
+create function public.add_trip_member_by_email(p_trip_id uuid, p_email text)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_user_id uuid;
+begin
+  if not public.is_trip_owner(p_trip_id) then
+    raise exception 'Only the trip owner can add members';
+  end if;
+  select id into v_user_id from public.profiles
+  where lower(email) = lower(trim(p_email));
+  if v_user_id is null then
+    return false;
+  end if;
+  insert into public.trip_members (trip_id, user_id)
+  values (p_trip_id, v_user_id)
+  on conflict do nothing;
+  return true;
+end;
+$$;
+
+revoke execute on function public.add_trip_member_by_email(uuid, text) from public, anon;
+grant execute on function public.add_trip_member_by_email(uuid, text) to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Row level security
