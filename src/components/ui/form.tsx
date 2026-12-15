@@ -1,8 +1,18 @@
-import { ActivityIndicator, Pressable, StyleSheet, TextInput, type TextInputProps } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Switch,
+  TextInput,
+  View,
+  type TextInputProps,
+} from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+
+import type { ReactNode } from 'react';
 
 export const Brand = '#3c87f7';
 
@@ -15,7 +25,11 @@ export function TextField({ label, style, ...props }: TextInputProps & { label: 
       </ThemedText>
       <TextInput
         placeholderTextColor={theme.textSecondary}
-        style={[styles.input, { color: theme.text, backgroundColor: theme.backgroundElement }, style]}
+        style={[
+          styles.input,
+          { color: theme.text, backgroundColor: theme.backgroundElement },
+          style,
+        ]}
         {...props}
       />
     </>
@@ -59,7 +73,63 @@ export function ErrorText({ message }: { message: string | null }) {
   return <ThemedText style={styles.error}>{message}</ThemedText>;
 }
 
+/** A selectable pill, for picking a type, a person or a method. */
+export function Chip({
+  label,
+  selected,
+  onPress,
+}: {
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={[styles.chip, { backgroundColor: selected ? Brand : theme.backgroundElement }]}>
+      <ThemedText type="small" style={selected && styles.primaryText}>
+        {label}
+      </ThemedText>
+    </Pressable>
+  );
+}
+
+export function ChipRow({ children }: { children: ReactNode }) {
+  return <View style={styles.chipRow}>{children}</View>;
+}
+
+export function ToggleRow({
+  label,
+  value,
+  onValueChange,
+}: {
+  label: string;
+  value: boolean;
+  onValueChange: (v: boolean) => void;
+}) {
+  return (
+    <View style={styles.toggleRow}>
+      <ThemedText type="small" style={styles.grow}>
+        {label}
+      </ThemedText>
+      <Switch value={value} onValueChange={onValueChange} />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  chip: { borderRadius: 999, paddingHorizontal: Spacing.three, paddingVertical: Spacing.one + 2 },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  toggleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    paddingVertical: Spacing.one,
+  },
+  grow: { flex: 1 },
   input: {
     borderRadius: Spacing.two,
     paddingHorizontal: Spacing.three,

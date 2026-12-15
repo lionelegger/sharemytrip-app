@@ -1,5 +1,3 @@
-import type { TripAction } from '@/domain/budget';
-
 import { supabase } from './supabase';
 
 export type Trip = {
@@ -67,36 +65,4 @@ export async function addMemberByEmail(tripId: string, email: string): Promise<b
   return check(
     await supabase.rpc('add_trip_member_by_email', { p_trip_id: tripId, p_email: email }),
   );
-}
-
-type ActionRow = {
-  id: string;
-  name: string;
-  price: number | null;
-  rate_to_trip: number;
-  action_participants: { user_id: string }[];
-  payments: { id: string; user_id: string; amount: number; rate_to_trip: number }[];
-};
-
-/** Loads a trip's actions in the shape the budget engine expects (trip currency, cents). */
-export async function listBudgetActions(tripId: string): Promise<TripAction[]> {
-  const rows = check(
-    await supabase
-      .from('actions')
-      .select(
-        'id, name, price, rate_to_trip, action_participants ( user_id ), payments ( id, user_id, amount, rate_to_trip )',
-      )
-      .eq('trip_id', tripId),
-  ) as unknown as ActionRow[];
-  return rows.map((a) => ({
-    id: a.id,
-    name: a.name,
-    price: a.price === null ? null : Math.round(Number(a.price) * Number(a.rate_to_trip)),
-    participantIds: a.action_participants.map((p) => p.user_id),
-    payments: a.payments.map((p) => ({
-      id: p.id,
-      memberId: p.user_id,
-      amount: Math.round(Number(p.amount) * Number(p.rate_to_trip)),
-    })),
-  }));
 }

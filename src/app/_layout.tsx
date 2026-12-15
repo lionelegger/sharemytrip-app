@@ -30,6 +30,7 @@ function RootNavigator() {
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="(app)" />
         <Stack.Screen name="trip/[id]" options={{ headerShown: true, title: '' }} />
+        <Stack.Screen name="action/[id]" options={{ headerShown: true, title: '' }} />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="sign-in" />

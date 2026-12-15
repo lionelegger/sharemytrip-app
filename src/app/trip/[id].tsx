@@ -1,24 +1,27 @@
-import { Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { Link, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { BudgetView, cardStyles } from '@/components/budget-view';
+import { BudgetView, cardStyles, STATUS_COLORS } from '@/components/budget-view';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Button, ErrorText, TextField } from '@/components/ui/form';
 import { Spacing } from '@/constants/theme';
-import type { TripAction } from '@/domain/budget';
-import { useAuth } from '@/lib/auth';
+import { typeIcon } from '@/domain/action-types';
+import { paymentStatus, type Settlement, type Transfer } from '@/domain/budget';
+import { splitDateTime } from '@/domain/money';
+import { formatMoney } from '@/i18n';
 import {
-  addMemberByEmail,
-  getTrip,
-  listBudgetActions,
-  listMembers,
-  type Member,
-  type Trip,
-} from '@/lib/trips';
+  listActions,
+  listTransfers,
+  recordTransfer,
+  toBudgetActions,
+  type ActionRecord,
+} from '@/lib/actions';
+import { useAuth } from '@/lib/auth';
+import { addMemberByEmail, getTrip, listMembers, type Member, type Trip } from '@/lib/trips';
 
 export default function TripScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -26,7 +29,8 @@ export default function TripScreen() {
   const { session } = useAuth();
   const [trip, setTrip] = useState<Trip | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
-  const [actions, setActions] = useState<TripAction[]>([]);
+  const [actions, setActions] = useState<ActionRecord[]>([]);
+  const [transfers, setTransfers] = useState<Transfer[]>([]);
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -38,10 +42,11 @@ export default function TripScreen() {
         setError(t('trips.notFound'));
         return;
       }
-      const [ms, as] = await Promise.all([listMembers(id), listBudgetActions(id)]);
+      const [ms, as, ts] = await Promise.all([listMembers(id), listActions(id), listTransfers(id)]);
       setTrip(tr);
       setMembers(ms);
       setActions(as);
+      setTransfers(ts);
     } catch (e) {
       setError((e as Error).message);
     }
@@ -72,60 +77,132 @@ export default function TripScreen() {
     setBusy(false);
   }
 
+  async function settleUp(s: Settlement) {
+    if (s.toId === null) return;
+    try {
+      await recordTransfer(id, s.fromId, s.toId, s.amount);
+      setTransfers(await listTransfers(id));
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  if (!trip) {
+    return (
+      <Screen inTabs={false}>
+        <ErrorText message={error} />
+      </Screen>
+    );
+  }
+
   const names = Object.fromEntries(members.map((m) => [m.user_id, m.first_name || m.email || '?']));
+  const budgetActions = toBudgetActions(actions);
 
   return (
     <Screen inTabs={false}>
-      <Stack.Screen options={{ title: trip?.name ?? '' }} />
-      {trip && <ThemedText type="subtitle">{trip.name}</ThemedText>}
+      <Stack.Screen options={{ title: trip.name }} />
 
-      {!trip && <ErrorText message={error} />}
-      {trip && (
-        <>
-          <ThemedText type="smallBold" style={cardStyles.section}>
-            {t('trips.members')}
-          </ThemedText>
-          <ThemedView type="backgroundElement" style={cardStyles.card}>
-            {members.map((m) => (
-              <View key={m.user_id} style={cardStyles.row}>
-                <ThemedText style={styles.grow}>{m.first_name || m.email}</ThemedText>
-                <ThemedText type="small" themeColor="textSecondary">
-                  {m.user_id === trip?.owner_id ? t('trips.owner') : m.email}
-                </ThemedText>
-              </View>
-            ))}
-          </ThemedView>
-
-          {isOwner && (
-            <View style={styles.addMember}>
-              <TextField
-                label={t('trips.addMember')}
-                placeholder="friend@example.com"
-                value={email}
-                onChangeText={setEmail}
-                autoCapitalize="none"
-                keyboardType="email-address"
-              />
-              <Button title={t('trips.add')} onPress={addMember} busy={busy} variant="secondary" />
-            </View>
-          )}
-          <ErrorText message={error} />
-
-          <ThemedText type="smallBold" style={cardStyles.section}>
-            {t('budget.title')}
-          </ThemedText>
-          {trip && actions.length === 0 ? (
-            <ThemedText themeColor="textSecondary">{t('trips.noActions')}</ThemedText>
-          ) : (
-            trip && <BudgetView names={names} actions={actions} currency={trip.currency} />
-          )}
-        </>
+      <ThemedText type="smallBold">{t('action.events')}</ThemedText>
+      {actions.length === 0 && (
+        <ThemedText themeColor="textSecondary">{t('trips.noActions')}</ThemedText>
       )}
+      {actions.map((a, i) => (
+        <EventRow key={a.id} action={a} status={paymentStatus(budgetActions[i])} />
+      ))}
+      <Link href={{ pathname: '/action/[id]', params: { id: 'new', tripId: trip.id } }} asChild>
+        <Pressable style={styles.addEvent}>
+          <ThemedText type="smallBold" style={styles.addEventText}>
+            + {t('action.addEvent')}
+          </ThemedText>
+        </Pressable>
+      </Link>
+
+      {actions.length > 0 && (
+        <BudgetView
+          names={names}
+          actions={budgetActions}
+          currency={trip.currency}
+          transfers={transfers}
+          onSettle={settleUp}
+          showActions={false}
+        />
+      )}
+
+      <ThemedText type="smallBold" style={cardStyles.section}>
+        {t('trips.members')}
+      </ThemedText>
+      <ThemedView type="backgroundElement" style={cardStyles.card}>
+        {members.map((m) => (
+          <View key={m.user_id} style={cardStyles.row}>
+            <ThemedText style={styles.grow}>{m.first_name || m.email}</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              {m.user_id === trip.owner_id ? t('trips.owner') : m.email}
+            </ThemedText>
+          </View>
+        ))}
+      </ThemedView>
+
+      {isOwner && (
+        <View style={styles.addMember}>
+          <TextField
+            label={t('trips.addMember')}
+            placeholder="friend@example.com"
+            value={email}
+            onChangeText={setEmail}
+            autoCapitalize="none"
+            keyboardType="email-address"
+          />
+          <Button title={t('trips.add')} onPress={addMember} busy={busy} variant="secondary" />
+        </View>
+      )}
+      <ErrorText message={error} />
     </Screen>
+  );
+}
+
+/** One line of the plan: icon, name, departure → arrival, payment status, price. */
+function EventRow({ action, status }: { action: ActionRecord; status: keyof typeof STATUS_COLORS }) {
+  const { t } = useTranslation();
+  const start = splitDateTime(action.start_at);
+  const when = [start.date, start.time].filter(Boolean).join(' ');
+  const where = [action.start_name, action.end_name].filter(Boolean).join(' → ');
+  return (
+    <Link href={{ pathname: '/action/[id]', params: { id: action.id } }} asChild>
+      <Pressable>
+        <ThemedView type="backgroundElement" style={[cardStyles.card, styles.event]}>
+          <ThemedText style={styles.icon}>{typeIcon(action.type_key)}</ThemedText>
+          <View style={styles.grow}>
+            <ThemedText type="smallBold">
+              {action.name}
+              {action.private ? ' 🔒' : ''}
+            </ThemedText>
+            {(when || where) && (
+              <ThemedText type="small" themeColor="textSecondary">
+                {[when, where].filter(Boolean).join(' · ')}
+              </ThemedText>
+            )}
+          </View>
+          <View style={styles.right}>
+            <View style={[styles.dot, { backgroundColor: STATUS_COLORS[status] }]} />
+            <ThemedText type="small" themeColor="textSecondary">
+              {action.price === null
+                ? t(`status.${status}`)
+                : formatMoney(action.price, action.currency ?? 'EUR')}
+            </ThemedText>
+          </View>
+        </ThemedView>
+      </Pressable>
+    </Link>
   );
 }
 
 const styles = StyleSheet.create({
   grow: { flex: 1 },
   addMember: { gap: Spacing.two, marginTop: Spacing.two },
+  event: { flexDirection: 'row', alignItems: 'center' },
+  icon: { fontSize: 24, lineHeight: 30 },
+  right: { alignItems: 'flex-end', gap: Spacing.one },
+  dot: { width: 10, height: 10, borderRadius: 5 },
+  addEvent: { paddingVertical: Spacing.two },
+  addEventText: { color: '#3c87f7' },
 });
