@@ -57,6 +57,7 @@ export function Button({ title, onPress, busy, variant = 'primary', disabled }: 
       style={({ pressed }) => [
         styles.button,
         { backgroundColor: background },
+        !filled && styles.outlined,
         (pressed || disabled) && styles.dimmed,
       ]}>
       {busy ? (
@@ -91,7 +92,11 @@ export function Chip({
       accessibilityRole="button"
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={[styles.chip, { backgroundColor: selected ? Brand : theme.backgroundElement }]}>
+      style={[
+        styles.chip,
+        { backgroundColor: selected ? Brand : theme.backgroundElement },
+        !selected && styles.outlined,
+      ]}>
       <ThemedText type="small" style={selected && styles.primaryText}>
         {label}
       </ThemedText>
@@ -147,6 +152,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   primaryText: { color: '#fff' },
+  // Keeps white buttons and chips visible on white cards.
+  outlined: { borderWidth: 1, borderColor: '#cccccc' },
   dimmed: { opacity: 0.6 },
   error: { color: Palette.danger },
 });

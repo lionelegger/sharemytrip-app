@@ -1,7 +1,7 @@
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { cardStyles } from '@/components/budget-view';
 import { HeaderBack } from '@/components/header-back';
@@ -10,10 +10,11 @@ import { TypePicker } from '@/components/type-picker';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { DateTimeField } from '@/components/ui/date-time-field';
+import { MemberPicker } from '@/components/member-picker';
 import { PlaceField, type Coords } from '@/components/ui/place-field';
 import { RateField } from '@/components/ui/rate-field';
 import { Button, Chip, ChipRow, ErrorText, TextField, ToggleRow } from '@/components/ui/form';
-import { Spacing } from '@/constants/theme';
+import { FontFamily, Palette, Spacing } from '@/constants/theme';
 import { PAYMENT_METHODS } from '@/domain/action-types';
 import { splitEvenly } from '@/domain/budget';
 import { amountToInput, joinDateTime, parseAmount, splitDateTime } from '@/domain/money';
@@ -267,16 +268,12 @@ export default function ActionScreen() {
       <ThemedText type="smallBold" style={cardStyles.section}>
         {t('action.participants')}
       </ThemedText>
-      <ChipRow>
-        {members.map((m) => (
-          <Chip
-            key={m.user_id}
-            label={nameOf(m.user_id)}
-            selected={form.participantIds.includes(m.user_id)}
-            onPress={() => toggleParticipant(m.user_id)}
-          />
-        ))}
-      </ChipRow>
+      <MemberPicker
+        members={members}
+        isSelected={(u) => form.participantIds.includes(u)}
+        onPress={toggleParticipant}
+        multiple
+      />
       <ToggleRow
         label={t('action.private')}
         value={form.private}
@@ -362,7 +359,21 @@ export default function ActionScreen() {
       />
 
       <ErrorText message={error} />
-      <Button title={t('action.save')} onPress={save} busy={busy} />
+      <View style={styles.actions}>
+        <View style={styles.grow}>
+          <Button title={t('action.save')} onPress={save} busy={busy} />
+        </View>
+        {action && action.owner_id === me ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={remove}
+            disabled={busy}
+            hitSlop={8}
+            style={styles.deleteLink}>
+            <ThemedText style={styles.deleteText}>{t('action.delete')}</ThemedText>
+          </Pressable>
+        ) : null}
+      </View>
 
       {action ? (
         <Payments action={action} members={members} me={me} nameOf={nameOf} onChange={load} />
@@ -370,12 +381,6 @@ export default function ActionScreen() {
         <ThemedText type="small" themeColor="textSecondary" style={cardStyles.section}>
           {t('action.saveFirst')}
         </ThemedText>
-      )}
-
-      {action && action.owner_id === me && (
-        <View style={cardStyles.section}>
-          <Button title={t('action.delete')} onPress={remove} variant="secondary" busy={busy} />
-        </View>
       )}
     </Screen>
   );
@@ -447,18 +452,18 @@ function Payments({
   }
 
   return (
-    <>
-      <ThemedText type="smallBold" style={cardStyles.section}>
+    <ThemedView type="backgroundElement" style={styles.paymentsCard}>
+      <ThemedText type="smallBold" style={styles.cardTitle}>
         {t('action.payments')}
       </ThemedText>
-      <ThemedView type="backgroundElement" style={cardStyles.card}>
+      <View>
         {action.payments.length === 0 && (
           <ThemedText type="small" themeColor="textSecondary">
             {t('action.noPayments')}
           </ThemedText>
         )}
         {action.payments.map((p) => (
-          <View key={p.id} style={cardStyles.row}>
+          <View key={p.id} style={[cardStyles.row, styles.paymentRow]}>
             <ThemedText style={styles.grow}>
               {nameOf(p.user_id)}
               {p.method_key ? ` · ${t(`methods.${p.method_key}`)}` : ''}
@@ -467,7 +472,7 @@ function Payments({
             <Chip label={t('action.remove')} selected={false} onPress={() => remove(p.id)} />
           </View>
         ))}
-      </ThemedView>
+      </View>
 
       {myShare > 0 && (
         <ThemedText type="small" themeColor="textSecondary">
@@ -482,22 +487,13 @@ function Payments({
         />
       )}
 
-      <ThemedText type="small" themeColor="textSecondary" style={styles.subsection}>
+      <ThemedText type="smallBold" style={styles.subsection}>
         {t('action.addPayment')}
       </ThemedText>
       <ThemedText type="small" themeColor="textSecondary">
         {t('action.paidBy')}
       </ThemedText>
-      <ChipRow>
-        {members.map((m) => (
-          <Chip
-            key={m.user_id}
-            label={nameOf(m.user_id)}
-            selected={payer === m.user_id}
-            onPress={() => setPayer(m.user_id)}
-          />
-        ))}
-      </ChipRow>
+      <MemberPicker members={members} isSelected={(u) => u === payer} onPress={setPayer} />
       <ThemedText type="small" themeColor="textSecondary">
         {t('action.method')}
       </ThemedText>
@@ -519,7 +515,7 @@ function Payments({
       />
       <ErrorText message={error} />
       <Button title={t('action.addPayment')} onPress={addTyped} busy={busy} variant="secondary" />
-    </>
+    </ThemedView>
   );
 }
 
@@ -535,4 +531,19 @@ const styles = StyleSheet.create({
   narrow: { width: 90 },
   note: { minHeight: 80, textAlignVertical: 'top' },
   subsection: { marginTop: Spacing.two },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: Spacing.four },
+  deleteLink: { paddingVertical: Spacing.two },
+  deleteText: { color: Palette.danger, fontFamily: FontFamily.bold },
+  paymentsCard: {
+    borderRadius: 4,
+    padding: Spacing.three,
+    gap: Spacing.two,
+    marginTop: Spacing.four,
+  },
+  cardTitle: { fontSize: 20, lineHeight: 26 },
+  paymentRow: {
+    paddingVertical: Spacing.two,
+    borderBottomWidth: 1,
+    borderBottomColor: Palette.border,
+  },
 });

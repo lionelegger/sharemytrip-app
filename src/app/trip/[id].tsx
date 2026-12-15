@@ -2,6 +2,7 @@ import { Link, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { STATUS_COLORS } from '@/components/budget-view';
 import { PlanAction } from '@/components/plan-action';
@@ -9,7 +10,7 @@ import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { TripNav } from '@/components/trip-nav';
 import { ErrorText } from '@/components/ui/form';
-import { Palette, Spacing } from '@/constants/theme';
+import { FontFamily, Palette, Spacing } from '@/constants/theme';
 import { paymentStatus } from '@/domain/budget';
 import { pickerDate } from '@/domain/dates';
 import { groupByDay } from '@/domain/plan';
@@ -82,16 +83,14 @@ export default function TripScreen() {
             </View>
           </View>
         ))}
-        {actions.length > 0 && <StatusLegend />}
         <Link href={{ pathname: '/action/[id]', params: { id: 'new', tripId: trip.id } }} asChild>
-          <Pressable style={styles.addEvent}>
-            <ThemedText type="smallBold" style={styles.addEventText}>
-              + {t('action.addEvent')}
-            </ThemedText>
+          <Pressable accessibilityRole="button" style={styles.addEvent}>
+            <ThemedText style={styles.addEventText}>+ {t('action.addEvent')}</ThemedText>
           </Pressable>
         </Link>
         <ErrorText message={error} />
       </Screen>
+      {actions.length > 0 && <StatusLegend />}
     </View>
   );
 }
@@ -105,11 +104,12 @@ function dayTitle(date: string, language: string): string {
   });
 }
 
-/** The colour key under the plan, as in the original. */
+/** The colour key, pinned to the bottom of the screen under the scrolling plan. */
 function StatusLegend() {
   const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
   return (
-    <View style={styles.legend}>
+    <View style={[styles.legend, { paddingBottom: Spacing.two + insets.bottom }]}>
       {(Object.keys(STATUS_COLORS) as (keyof typeof STATUS_COLORS)[]).map((status) => (
         <View key={status} style={styles.legendItem}>
           <View style={[styles.legendPill, { backgroundColor: STATUS_COLORS[status] }]} />
@@ -124,7 +124,17 @@ function StatusLegend() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  day: { fontSize: 30, lineHeight: 36, color: '#a3a3a3', marginTop: Spacing.three },
+  // A band across the whole page width, cancelling the Screen's side padding.
+  day: {
+    marginHorizontal: -Spacing.four,
+    marginTop: Spacing.three,
+    paddingVertical: Spacing.one,
+    backgroundColor: '#dddddd',
+    color: Palette.darkgrey,
+    fontSize: 18,
+    lineHeight: 24,
+    textAlign: 'center',
+  },
   dayActions: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -135,11 +145,34 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'center',
-    gap: Spacing.three,
-    marginTop: Spacing.two,
+    columnGap: Spacing.three,
+    rowGap: Spacing.one,
+    paddingTop: Spacing.two,
+    paddingHorizontal: Spacing.three,
+    backgroundColor: '#ffffff',
+    borderTopWidth: 1,
+    borderTopColor: Palette.border,
   },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
   legendPill: { width: 22, height: 12, borderRadius: 6 },
-  addEvent: { paddingVertical: Spacing.two },
-  addEventText: { color: Palette.primary },
+  addEvent: {
+    alignSelf: 'center',
+    marginTop: Spacing.four,
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: '#cccccc',
+    borderRadius: 6,
+    paddingVertical: Spacing.three,
+    paddingHorizontal: Spacing.five,
+    shadowColor: '#000000',
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 2 },
+  },
+  addEventText: {
+    color: Palette.primary,
+    fontFamily: FontFamily.bold,
+    fontSize: 22,
+    lineHeight: 28,
+  },
 });

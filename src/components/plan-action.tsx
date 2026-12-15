@@ -12,7 +12,8 @@ import type { ActionRecord } from '@/lib/actions';
 /**
  * One event on the trip plan, drawn as in the original app: the type icon,
  * departure and arrival times, a line between two dots in the status colour
- * (cut by the arrival day when it ends another day), places, and the name.
+ * (cut by the arrival day when it ends another day), and places. The name sits
+ * under the icon.
  */
 export function PlanAction({ action, color }: { action: ActionRecord; color: string }) {
   const { i18n } = useTranslation();
@@ -32,6 +33,7 @@ export function PlanAction({ action, color }: { action: ActionRecord; color: str
         style={StyleSheet.flatten([styles.action, shape.singlePoint && styles.point])}>
         <View style={styles.center}>
           <TypeIcon typeKey={action.type_key} color={color} size={44} />
+          <ThemedText style={styles.name}>{title}</ThemedText>
         </View>
 
         {shape.singlePoint ? (
@@ -80,8 +82,6 @@ export function PlanAction({ action, color }: { action: ActionRecord; color: str
             </View>
           </>
         )}
-
-        <ThemedText style={styles.name}>{title}</ThemedText>
       </Pressable>
     </Link>
   );
@@ -128,6 +128,5 @@ const styles = StyleSheet.create({
     fontSize: 18,
     lineHeight: 22,
     textAlign: 'center',
-    marginTop: Spacing.one,
   },
 });
