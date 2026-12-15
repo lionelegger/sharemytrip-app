@@ -5,32 +5,37 @@
 export const CATEGORIES = ['travel', 'lodging', 'activity', 'other'] as const;
 export type Category = (typeof CATEGORIES)[number];
 
-export const ACTION_TYPES: { key: string; category: Category; icon: string }[] = [
-  { key: 'plane', category: 'travel', icon: '✈️' },
-  { key: 'train', category: 'travel', icon: '🚆' },
-  { key: 'taxi', category: 'travel', icon: '🚕' },
-  { key: 'car', category: 'travel', icon: '🚗' },
-  { key: 'bus', category: 'travel', icon: '🚌' },
-  { key: 'boat', category: 'travel', icon: '⛴️' },
-  { key: 'bicycle', category: 'travel', icon: '🚲' },
-  { key: 'foot', category: 'travel', icon: '🚶' },
-  { key: 'hotel', category: 'lodging', icon: '🏨' },
-  { key: 'bnb', category: 'lodging', icon: '🛏️' },
-  { key: 'camping', category: 'lodging', icon: '⛺' },
-  { key: 'restaurant', category: 'activity', icon: '🍽️' },
-  { key: 'drinks', category: 'activity', icon: '🍷' },
-  { key: 'shopping', category: 'activity', icon: '🛍️' },
-  { key: 'museum', category: 'activity', icon: '🏛️' },
-  { key: 'tour', category: 'activity', icon: '🧭' },
-  { key: 'concert', category: 'activity', icon: '🎵' },
-  { key: 'activity', category: 'activity', icon: '🎟️' },
-  { key: 'bank', category: 'other', icon: '🏦' },
-  { key: 'atm', category: 'other', icon: '🏧' },
-  { key: 'other', category: 'other', icon: '📌' },
+/**
+ * `glyph` is the character in the map-icons font (assets/fonts/map-icons.ttf)
+ * that the original app used for the type; a plain letter is drawn in the text font.
+ */
+export const ACTION_TYPES: { key: string; category: Category; glyph: string }[] = [
+  { key: 'plane', category: 'travel', glyph: '\ue802' },
+  { key: 'train', category: 'travel', glyph: '\ue89d' },
+  { key: 'taxi', category: 'travel', glyph: '\ue899' },
+  { key: 'car', category: 'travel', glyph: '\ue81c' },
+  { key: 'bus', category: 'travel', glyph: '\ue817' },
+  { key: 'boat', category: 'travel', glyph: '\ue812' },
+  { key: 'bicycle', category: 'travel', glyph: '\ue860' },
+  { key: 'foot', category: 'travel', glyph: '\ue8a5' },
+  { key: 'hotel', category: 'lodging', glyph: '\ue85a' },
+  { key: 'bnb', category: 'lodging', glyph: '\ue87b' },
+  { key: 'camping', category: 'lodging', glyph: '\ue819' },
+  { key: 'restaurant', category: 'activity', glyph: '\ue87a' },
+  { key: 'drinks', category: 'activity', glyph: '\ue866' },
+  { key: 'shopping', category: 'activity', glyph: '\ue884' },
+  { key: 'museum', category: 'activity', glyph: '\ue864' },
+  { key: 'tour', category: 'activity', glyph: '\ue83b' },
+  { key: 'concert', category: 'activity', glyph: '\ue862' },
+  { key: 'activity', category: 'activity', glyph: 'A' },
+  { key: 'bank', category: 'other', glyph: '\ue80b' },
+  { key: 'atm', category: 'other', glyph: '\ue808' },
+  { key: 'other', category: 'other', glyph: '\ue877' },
 ];
 
 export const PAYMENT_METHODS = ['cash', 'credit_card', 'bank_transfer', 'atm', 'paypal'] as const;
 
-export function typeIcon(key: string): string {
-  return ACTION_TYPES.find((t) => t.key === key)?.icon ?? '📌';
+/** The map-icons glyph for a type, or '?' for an unknown one, as in the original. */
+export function typeGlyph(key: string): string {
+  return ACTION_TYPES.find((t) => t.key === key)?.glyph ?? '?';
 }

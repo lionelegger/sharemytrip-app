@@ -48,6 +48,15 @@ npm start          # then scan the QR code with Expo Go on a phone
 npm test           # cost-sharing engine tests
 ```
 
+## Look
+
+The design follows the original 2016 app: Open Sans Condensed
+(`@expo-google-fonts/open-sans-condensed`), Bootstrap blue `#337ab7`, light grey pages
+under a black navbar, and event types drawn with the
+[map-icons](http://map-icons.com) font by Scott de Jonge (`assets/fonts/map-icons.ttf`,
+SIL Open Font License). The palette and the five payment-status colours live in
+`src/constants/theme.ts`; the type → glyph table in `src/domain/action-types.ts`.
+
 ## Money
 
 Amounts are integers in cents of the trip currency. A price or payment in

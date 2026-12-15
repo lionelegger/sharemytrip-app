@@ -1,20 +1,57 @@
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import {
+  OpenSansCondensed_300Light,
+  OpenSansCondensed_300Light_Italic,
+  OpenSansCondensed_700Bold,
+  useFonts,
+} from '@expo-google-fonts/open-sans-condensed';
+import { DefaultTheme, Stack, ThemeProvider, type Theme } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useTranslation } from 'react-i18next';
-import { useColorScheme } from 'react-native';
 
 import '@/i18n';
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { HeaderBack } from '@/components/header-back';
+import { FontFamily, Palette } from '@/constants/theme';
 import { AuthProvider, useAuth } from '@/lib/auth';
 
 SplashScreen.preventAutoHideAsync();
 
+/** Light grey pages and a black navbar, as in the original app. */
+const navigationTheme: Theme = {
+  ...DefaultTheme,
+  colors: {
+    ...DefaultTheme.colors,
+    primary: Palette.primary,
+    background: '#eeeeee',
+    card: Palette.navbar,
+    text: '#ffffff',
+    border: '#080808',
+  },
+};
+
+/** Page headers: the original black navbar with white condensed titles. */
+const headerOptions = {
+  headerShown: true,
+  title: '',
+  headerStyle: { backgroundColor: Palette.navbar },
+  headerTintColor: '#ffffff',
+  headerTitleStyle: { fontFamily: FontFamily.bold, fontSize: 20 },
+  headerBackButtonDisplayMode: 'minimal',
+  statusBarStyle: 'light',
+} as const;
+
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
+  const [fontsLoaded, fontError] = useFonts({
+    OpenSansCondensed_300Light,
+    OpenSansCondensed_300Light_Italic,
+    OpenSansCondensed_700Bold,
+    'map-icons': require('@/assets/fonts/map-icons.ttf'),
+  });
+  if (!fontsLoaded && !fontError) return null;
+
   return (
     <AuthProvider>
-      <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+      <ThemeProvider value={navigationTheme}>
         <AnimatedSplashOverlay />
         <RootNavigator />
       </ThemeProvider>
@@ -35,14 +72,13 @@ function RootNavigator() {
         <Stack.Screen
           name="trip/[id]"
           options={({ navigation }) => ({
-            headerShown: true,
-            title: '',
+            ...headerOptions,
             headerLeft: navigation.canGoBack()
               ? undefined
               : () => <HeaderBack href="/" label={t('tabs.trips')} />,
           })}
         />
-        <Stack.Screen name="action/[id]" options={{ headerShown: true, title: '' }} />
+        <Stack.Screen name="action/[id]" options={headerOptions} />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="sign-in" />

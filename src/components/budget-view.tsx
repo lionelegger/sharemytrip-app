@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
+import { Palette, Spacing } from '@/constants/theme';
 import {
   computeBudget,
   paymentStatus,
@@ -16,12 +16,13 @@ import {
 import { Chip } from '@/components/ui/form';
 import { formatMoney } from '@/i18n';
 
+/** The original app's status colours. */
 export const STATUS_COLORS: Record<PaymentStatus, string> = {
-  not_priced: '#2F6DB5',
-  nothing_paid: '#8E1B10',
-  partially_paid: '#E39B4B',
-  all_paid: '#2E7D32',
-  overpaid: '#6E6E6E',
+  not_priced: Palette.primary,
+  nothing_paid: Palette.danger,
+  partially_paid: Palette.warning,
+  all_paid: Palette.success,
+  overpaid: Palette.darkgrey,
 };
 
 type Props = {

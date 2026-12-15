@@ -4,12 +4,13 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { BudgetView, cardStyles, STATUS_COLORS } from '@/components/budget-view';
+import { Avatar } from '@/components/avatar';
 import { Screen } from '@/components/screen';
+import { TypeIcon } from '@/components/type-icon';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Button, ErrorText, TextField } from '@/components/ui/form';
-import { Spacing } from '@/constants/theme';
-import { typeIcon } from '@/domain/action-types';
+import { Palette, Spacing } from '@/constants/theme';
 import { paymentStatus, type Settlement, type Transfer } from '@/domain/budget';
 import { formatDateValue } from '@/domain/dates';
 import { splitDateTime } from '@/domain/money';
@@ -134,7 +135,8 @@ export default function TripScreen() {
       </ThemedText>
       <ThemedView type="backgroundElement" style={cardStyles.card}>
         {members.map((m) => (
-          <View key={m.user_id} style={cardStyles.row}>
+          <View key={m.user_id} style={[cardStyles.row, styles.member]}>
+            <Avatar avatar={m.avatar} name={m.first_name || m.email || '?'} size={40} />
             <ThemedText style={styles.grow}>{m.first_name || m.email}</ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
               {m.user_id === trip.owner_id ? t('trips.owner') : m.email}
@@ -177,7 +179,7 @@ function EventRow({
     <Link href={{ pathname: '/action/[id]', params: { id: action.id } }} asChild>
       <Pressable>
         <ThemedView type="backgroundElement" style={[cardStyles.card, styles.event]}>
-          <ThemedText style={styles.icon}>{typeIcon(action.type_key)}</ThemedText>
+          <TypeIcon typeKey={action.type_key} color={STATUS_COLORS[status]} />
           <View style={styles.grow}>
             <ThemedText type="smallBold">
               {action.name}
@@ -190,7 +192,6 @@ function EventRow({
             ) : null}
           </View>
           <View style={styles.right}>
-            <View style={[styles.dot, { backgroundColor: STATUS_COLORS[status] }]} />
             <ThemedText type="small" themeColor="textSecondary">
               {action.price === null
                 ? t(`status.${status}`)
@@ -204,12 +205,11 @@ function EventRow({
 }
 
 const styles = StyleSheet.create({
+  member: { alignItems: 'center', gap: Spacing.three },
   grow: { flex: 1 },
   addMember: { gap: Spacing.two, marginTop: Spacing.two },
   event: { flexDirection: 'row', alignItems: 'center' },
-  icon: { fontSize: 24, lineHeight: 30 },
   right: { alignItems: 'flex-end', gap: Spacing.one },
-  dot: { width: 10, height: 10, borderRadius: 5 },
   addEvent: { paddingVertical: Spacing.two },
-  addEventText: { color: '#3c87f7' },
+  addEventText: { color: Palette.primary },
 });

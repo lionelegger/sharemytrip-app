@@ -9,12 +9,12 @@ import {
 } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { FontFamily, Palette, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 import type { ReactNode } from 'react';
 
-export const Brand = '#3c87f7';
+export const Brand = Palette.primary;
 
 export function TextField({ label, style, ...props }: TextInputProps & { label: string }) {
   const theme = useTheme();
@@ -131,17 +131,20 @@ const styles = StyleSheet.create({
   },
   grow: { flex: 1 },
   input: {
-    borderRadius: Spacing.two,
+    borderRadius: Spacing.one,
+    borderWidth: 1,
+    borderColor: '#cccccc',
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two + 2,
-    fontSize: 16,
+    fontSize: 18,
+    fontFamily: FontFamily.light,
   },
   button: {
-    borderRadius: Spacing.two,
+    borderRadius: Spacing.one,
     paddingVertical: Spacing.two + 4,
     alignItems: 'center',
   },
   primaryText: { color: '#fff' },
   dimmed: { opacity: 0.6 },
-  error: { color: '#C62828' },
+  error: { color: Palette.danger },
 });

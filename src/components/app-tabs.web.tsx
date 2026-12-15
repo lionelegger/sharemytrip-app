@@ -10,10 +10,9 @@ import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View, StyleSheet } from 'react-native';
 
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { FontFamily, MaxContentWidth, Palette, Spacing } from '@/constants/theme';
 
 import { ThemedText } from './themed-text';
-import { ThemedView } from './themed-view';
 
 export default function AppTabs() {
   const { t } = useTranslation();
@@ -34,18 +33,17 @@ export default function AppTabs() {
   );
 }
 
-type TabButtonProps = Omit<TabTriggerSlotProps, 'ref'> & Pick<ComponentProps<typeof Pressable>, 'ref'>;
+type TabButtonProps = Omit<TabTriggerSlotProps, 'ref'> &
+  Pick<ComponentProps<typeof Pressable>, 'ref'>;
 
 export function TabButton({ children, isFocused, ...props }: TabButtonProps) {
   return (
     <Pressable {...props} style={({ pressed }) => pressed && styles.pressed}>
-      <ThemedView
-        type={isFocused ? 'backgroundSelected' : 'backgroundElement'}
-        style={styles.tabButtonView}>
-        <ThemedText type="small" themeColor={isFocused ? 'text' : 'textSecondary'}>
+      <View style={[styles.tabButtonView, isFocused && styles.tabButtonOn]}>
+        <ThemedText type="small" style={isFocused ? styles.navTextOn : styles.navText}>
           {children}
         </ThemedText>
-      </ThemedView>
+      </View>
     </Pressable>
   );
 }
@@ -54,45 +52,50 @@ export function CustomTabList(props: TabListProps) {
   const { t } = useTranslation();
   return (
     <View {...props} style={styles.tabListContainer}>
-      <ThemedView type="backgroundElement" style={styles.innerContainer}>
-        <ThemedText type="smallBold" style={styles.brandText}>
-          {t('app.name')}
-        </ThemedText>
-
+      <View style={styles.innerContainer}>
+        <ThemedText style={styles.brandText}>{t('app.name')}</ThemedText>
         {props.children}
-      </ThemedView>
+      </View>
     </View>
   );
 }
 
+/** The original black Bootstrap navbar across the top of the page. */
 const styles = StyleSheet.create({
   tabListContainer: {
     position: 'absolute',
     width: '100%',
-    padding: Spacing.three,
+    height: 56,
+    backgroundColor: Palette.navbar,
+    borderBottomWidth: 1,
+    borderBottomColor: '#080808',
     justifyContent: 'center',
     alignItems: 'center',
     flexDirection: 'row',
   },
   innerContainer: {
-    paddingVertical: Spacing.two,
-    paddingHorizontal: Spacing.five,
-    borderRadius: Spacing.five,
+    paddingHorizontal: Spacing.three,
     flexDirection: 'row',
     alignItems: 'center',
     flexGrow: 1,
-    gap: Spacing.two,
+    gap: Spacing.one,
     maxWidth: MaxContentWidth,
+    height: '100%',
   },
   brandText: {
     marginRight: 'auto',
+    color: Palette.navbarText,
+    fontFamily: FontFamily.bold,
+    fontSize: 22,
   },
   pressed: {
     opacity: 0.7,
   },
   tabButtonView: {
-    paddingVertical: Spacing.one,
+    paddingVertical: Spacing.two,
     paddingHorizontal: Spacing.three,
-    borderRadius: Spacing.three,
   },
+  tabButtonOn: { backgroundColor: '#080808' },
+  navText: { color: Palette.navbarText, fontSize: 18 },
+  navTextOn: { color: '#ffffff', fontSize: 18 },
 });

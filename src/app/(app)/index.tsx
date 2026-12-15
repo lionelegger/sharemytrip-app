@@ -1,20 +1,20 @@
-import { Link, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { cardStyles } from '@/components/budget-view';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
+import { TripCard } from '@/components/trip-card';
 import { Button, ErrorText, TextField } from '@/components/ui/form';
 import { useAuth } from '@/lib/auth';
-import { createTrip, listTrips, type Trip } from '@/lib/trips';
+import { createTrip, listTrips, type TripWithMembers } from '@/lib/trips';
 
 export default function TripsScreen() {
   const { t } = useTranslation();
   const { session } = useAuth();
-  const [trips, setTrips] = useState<Trip[] | null>(null);
+  const [trips, setTrips] = useState<TripWithMembers[] | null>(null);
   const [name, setName] = useState('');
   const [currency, setCurrency] = useState('EUR');
   const [busy, setBusy] = useState(false);
@@ -32,12 +32,12 @@ export default function TripsScreen() {
     setBusy(true);
     setError(null);
     try {
-      const trip = await createTrip({
+      await createTrip({
         name: name.trim(),
         currency: currency.trim().toUpperCase() || 'EUR',
         ownerId: session.user.id,
       });
-      setTrips((list) => [trip, ...(list ?? [])]);
+      load();
       setName('');
     } catch (e) {
       setError((e as Error).message);
@@ -53,16 +53,7 @@ export default function TripsScreen() {
         <ThemedText themeColor="textSecondary">{t('trips.empty')}</ThemedText>
       )}
       {trips?.map((trip) => (
-        <Link key={trip.id} href={{ pathname: '/trip/[id]', params: { id: trip.id } }} asChild>
-          <Pressable>
-            <ThemedView type="backgroundElement" style={cardStyles.card}>
-              <ThemedText type="smallBold">{trip.name}</ThemedText>
-              <ThemedText type="small" themeColor="textSecondary">
-                {[trip.date_start, trip.date_end].filter(Boolean).join(' → ') || trip.currency}
-              </ThemedText>
-            </ThemedView>
-          </Pressable>
-        </Link>
+        <TripCard key={trip.id} trip={trip} me={session?.user.id} />
       ))}
 
       <ThemedText type="smallBold" style={styles.section}>

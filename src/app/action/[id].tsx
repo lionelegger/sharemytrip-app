@@ -6,12 +6,13 @@ import { StyleSheet, View } from 'react-native';
 import { cardStyles } from '@/components/budget-view';
 import { HeaderBack } from '@/components/header-back';
 import { Screen } from '@/components/screen';
+import { TypePicker } from '@/components/type-picker';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { DateTimeField } from '@/components/ui/date-time-field';
 import { Button, Chip, ChipRow, ErrorText, TextField, ToggleRow } from '@/components/ui/form';
 import { Spacing } from '@/constants/theme';
-import { ACTION_TYPES, CATEGORIES, PAYMENT_METHODS } from '@/domain/action-types';
+import { PAYMENT_METHODS } from '@/domain/action-types';
 import { splitEvenly } from '@/domain/budget';
 import { amountToInput, joinDateTime, parseAmount, splitDateTime } from '@/domain/money';
 import { formatMoney } from '@/i18n';
@@ -210,23 +211,7 @@ export default function ActionScreen() {
       <ThemedText type="smallBold" style={cardStyles.section}>
         {t('action.type')}
       </ThemedText>
-      {CATEGORIES.map((category) => (
-        <View key={category} style={styles.category}>
-          <ThemedText type="small" themeColor="textSecondary">
-            {t(`categories.${category}`)}
-          </ThemedText>
-          <ChipRow>
-            {ACTION_TYPES.filter((ty) => ty.category === category).map((ty) => (
-              <Chip
-                key={ty.key}
-                label={`${ty.icon} ${t(`types.${ty.key}`)}`}
-                selected={form.typeKey === ty.key}
-                onPress={() => set('typeKey', ty.key)}
-              />
-            ))}
-          </ChipRow>
-        </View>
-      ))}
+      <TypePicker value={form.typeKey} onChange={(key) => set('typeKey', key)} />
 
       <TextField
         label={t('action.name')}
@@ -526,7 +511,6 @@ function backToTrip(tripId: string) {
 }
 
 const styles = StyleSheet.create({
-  category: { gap: Spacing.one },
   row: { flexDirection: 'row', gap: Spacing.two },
   grow: { flex: 1 },
   narrow: { width: 90 },

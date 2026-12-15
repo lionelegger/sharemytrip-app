@@ -40,7 +40,9 @@
   "account": {
     "title": "Compte",
     "signedInAs": "Connecté en tant que {{email}}",
-    "signOut": "Se déconnecter"
+    "signOut": "Se déconnecter",
+    "chooseAvatar": "Choisis ton avatar",
+    "avatarNumber": "Avatar {{number}}"
   },
   "trips": {
     "title": "Mes voyages",
@@ -57,7 +59,11 @@
     "onlyOwnerAdds": "Seul le propriétaire du voyage peut ajouter des voyageurs.",
     "owner": "propriétaire",
     "noActions": "Pas encore d’événement : le budget apparaîtra ici.",
-    "notFound": "Ce voyage n’existe pas ou n’est pas partagé avec vous."
+    "notFound": "Ce voyage n’existe pas ou n’est pas partagé avec vous.",
+    "with": "Avec",
+    "addRemove": "Ajouter/Retirer",
+    "addFriends": "Ajouter des amis",
+    "plan": "Planifier ce voyage"
   },
   "categories": {
     "travel": "Transport",

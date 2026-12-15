@@ -40,7 +40,9 @@
   "account": {
     "title": "Account",
     "signedInAs": "Signed in as {{email}}",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "chooseAvatar": "Choose your avatar",
+    "avatarNumber": "Avatar {{number}}"
   },
   "trips": {
     "title": "My trips",
@@ -57,7 +59,11 @@
     "onlyOwnerAdds": "Only the trip owner can add travellers.",
     "owner": "owner",
     "noActions": "No trip events yet: the budget will appear here.",
-    "notFound": "This trip does not exist or is not shared with you."
+    "notFound": "This trip does not exist or is not shared with you.",
+    "with": "With",
+    "addRemove": "Add/Remove",
+    "addFriends": "Add friends",
+    "plan": "Plan this trip"
   },
   "categories": {
     "travel": "Travel",

@@ -1,5 +1,5 @@
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { FontFamily, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 import type { CSSProperties } from 'react';
@@ -23,7 +23,6 @@ export function DateTimeField({ mode, label, value, onChange }: DateTimeFieldPro
           ...inputStyle,
           color: theme.text,
           backgroundColor: theme.backgroundElement,
-          colorScheme: 'light dark',
         }}
       />
     </>
@@ -31,11 +30,11 @@ export function DateTimeField({ mode, label, value, onChange }: DateTimeFieldPro
 }
 
 const inputStyle: CSSProperties = {
-  borderRadius: Spacing.two,
+  borderRadius: Spacing.one,
   padding: `${Spacing.two + 2}px ${Spacing.three}px`,
-  fontSize: 16,
-  fontFamily: 'inherit',
-  border: 0,
+  fontSize: 18,
+  fontFamily: FontFamily.light,
+  border: '1px solid #cccccc',
   minHeight: 44,
   boxSizing: 'border-box',
   width: '100%',

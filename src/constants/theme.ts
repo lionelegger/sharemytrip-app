@@ -7,21 +7,39 @@ import '@/global.css';
 
 import { Platform } from 'react-native';
 
-export const Colors = {
-  light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
-  },
-  dark: {
-    text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
-  },
+/**
+ * The palette of the original Share My Trip (2016): Bootstrap blue, the five
+ * payment-status colours, a light grey page and white cards under a black navbar.
+ */
+export const Palette = {
+  primary: '#337ab7',
+  warning: '#ed984c',
+  danger: '#9b1003',
+  success: '#2e753f',
+  lightgrey: '#b3b3b3',
+  darkgrey: '#777777',
+  navbar: '#222222',
+  navbarText: '#9d9d9d',
+  border: '#e7e7e7',
+} as const;
+
+const light = {
+  text: '#333333',
+  background: '#eeeeee',
+  backgroundElement: '#ffffff',
+  backgroundSelected: '#e7e7e7',
+  textSecondary: '#777777',
+};
+
+/** The original app was light only; dark mode uses the same colours. */
+export const Colors = { light, dark: light } as const;
+
+/** Open Sans Condensed, as in the original, plus the map-icons glyph font. */
+export const FontFamily = {
+  light: 'OpenSansCondensed_300Light',
+  italic: 'OpenSansCondensed_300Light_Italic',
+  bold: 'OpenSansCondensed_700Bold',
+  icons: 'map-icons',
 } as const;
 
 export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
