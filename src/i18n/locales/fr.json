@@ -180,5 +180,16 @@
     "removeTitle": "Retirer {{name}} ?",
     "removeMessage": "Cette personne ne verra plus « {{trip}} ».",
     "inUse": "{{name}} partage déjà des événements, paiements ou remboursements dans ce voyage : impossible de la retirer."
+  },
+  "place": {
+    "onMap": "Sur la carte",
+    "notOnMap": "Choisis une suggestion pour le placer sur la carte"
+  },
+  "map": {
+    "show": "Voir sur la carte",
+    "open": "Ouvrir",
+    "empty": "Aucun événement n'a encore de lieu sur la carte. Dans un événement, tape un lieu de départ ou d'arrivée et choisis une des suggestions.",
+    "missing_one": "{{count}} événement n'a pas de lieu sur la carte.",
+    "missing_other": "{{count}} événements n'ont pas de lieu sur la carte."
   }
 }

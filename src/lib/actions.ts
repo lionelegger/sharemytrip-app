@@ -19,8 +19,12 @@ export type ActionRecord = {
   rate_to_trip: number;
   start_name: string | null;
   start_at: string | null;
+  start_lat: number | null;
+  start_lng: number | null;
   end_name: string | null;
   end_at: string | null;
+  end_lat: number | null;
+  end_lng: number | null;
   private: boolean;
   participantIds: string[];
   payments: PaymentRecord[];
@@ -39,7 +43,8 @@ export type ActionInput = Omit<ActionRecord, 'id' | 'owner_id' | 'participantIds
 
 const ACTION_COLUMNS = `
   id, trip_id, type_key, owner_id, name, company, reservation, note,
-  price, currency, rate_to_trip, start_name, start_at, end_name, end_at, private,
+  price, currency, rate_to_trip, start_name, start_at, start_lat, start_lng,
+  end_name, end_at, end_lat, end_lng, private,
   action_participants ( user_id ),
   payments ( id, user_id, amount, method_key, rate_to_trip, paid_at )
 `;

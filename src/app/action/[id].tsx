@@ -10,6 +10,7 @@ import { TypePicker } from '@/components/type-picker';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { DateTimeField } from '@/components/ui/date-time-field';
+import { PlaceField, type Coords } from '@/components/ui/place-field';
 import { Button, Chip, ChipRow, ErrorText, TextField, ToggleRow } from '@/components/ui/form';
 import { Spacing } from '@/constants/theme';
 import { PAYMENT_METHODS } from '@/domain/action-types';
@@ -36,9 +37,11 @@ type Form = {
   currency: string;
   rate: string;
   startName: string;
+  startCoords: Coords;
   startDate: string;
   startTime: string;
   endName: string;
+  endCoords: Coords;
   endDate: string;
   endTime: string;
   company: string;
@@ -47,6 +50,10 @@ type Form = {
   private: boolean;
   participantIds: string[];
 };
+
+function coordsOf(lat: number | null | undefined, lng: number | null | undefined): Coords {
+  return lat != null && lng != null ? { lat, lng } : null;
+}
 
 function formFrom(action: ActionRecord | null, trip: Trip, members: Member[]): Form {
   const start = splitDateTime(action?.start_at ?? null);
@@ -58,9 +65,11 @@ function formFrom(action: ActionRecord | null, trip: Trip, members: Member[]): F
     currency: action?.currency ?? trip.currency,
     rate: String(action?.rate_to_trip ?? 1),
     startName: action?.start_name ?? '',
+    startCoords: coordsOf(action?.start_lat, action?.start_lng),
     startDate: start.date,
     startTime: start.time,
     endName: action?.end_name ?? '',
+    endCoords: coordsOf(action?.end_lat, action?.end_lng),
     endDate: end.date,
     endTime: end.time,
     company: action?.company ?? '',
@@ -158,8 +167,12 @@ export default function ActionScreen() {
       rate_to_trip: rate,
       start_name: form.startName.trim() || null,
       start_at: joinDateTime(form.startDate, form.startTime),
+      start_lat: form.startCoords?.lat ?? null,
+      start_lng: form.startCoords?.lng ?? null,
       end_name: form.endName.trim() || null,
       end_at: joinDateTime(form.endDate, form.endTime),
+      end_lat: form.endCoords?.lat ?? null,
+      end_lng: form.endCoords?.lng ?? null,
       private: form.private,
     };
     setBusy(true);
@@ -271,10 +284,13 @@ export default function ActionScreen() {
       <ThemedText type="smallBold" style={cardStyles.section}>
         {t('action.departure')}
       </ThemedText>
-      <TextField
+      <PlaceField
         label={t('action.place')}
-        value={form.startName}
-        onChangeText={(v) => set('startName', v)}
+        name={form.startName}
+        coords={form.startCoords}
+        onChange={(name, coords) =>
+          setForm((f) => f && { ...f, startName: name, startCoords: coords })
+        }
       />
       <View style={styles.row}>
         <View style={styles.grow}>
@@ -298,10 +314,11 @@ export default function ActionScreen() {
       <ThemedText type="smallBold" style={cardStyles.section}>
         {t('action.arrival')}
       </ThemedText>
-      <TextField
+      <PlaceField
         label={t('action.place')}
-        value={form.endName}
-        onChangeText={(v) => set('endName', v)}
+        name={form.endName}
+        coords={form.endCoords}
+        onChange={(name, coords) => setForm((f) => f && { ...f, endName: name, endCoords: coords })}
       />
       <View style={styles.row}>
         <View style={styles.grow}>

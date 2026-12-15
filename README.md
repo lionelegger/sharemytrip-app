@@ -57,6 +57,14 @@ under a black navbar, and event types drawn with the
 SIL Open Font License). The palette and the five payment-status colours live in
 `src/constants/theme.ts`; the type → glyph table in `src/domain/action-types.ts`.
 
+## Map
+
+The trip map is a [Leaflet](https://leafletjs.com) page with
+[OpenStreetMap](https://www.openstreetmap.org/copyright) tiles (`src/lib/map-html.ts`),
+shown in a web view in the app and an iframe on the web. Place fields search
+[Photon](https://photon.komoot.io) (`src/lib/places.ts`). Both are free, need no key, and
+are meant for moderate use: switch to a paid tile and geocoding provider before heavy traffic.
+
 ## Money
 
 Amounts are integers in cents of the trip currency. A price or payment in

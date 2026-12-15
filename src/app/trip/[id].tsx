@@ -117,6 +117,13 @@ export default function TripScreen() {
         }}
       />
 
+      {actions.length > 0 && (
+        <Link href={{ pathname: '/trip-map/[id]', params: { id: trip.id } }} asChild>
+          <Pressable accessibilityRole="button" style={styles.mapButton}>
+            <ThemedText style={styles.mapText}>🗺 {t('map.show')}</ThemedText>
+          </Pressable>
+        </Link>
+      )}
       {actions.length === 0 && (
         <ThemedText themeColor="textSecondary">{t('trips.noActions')}</ThemedText>
       )}
@@ -212,6 +219,16 @@ function StatusLegend() {
 }
 
 const styles = StyleSheet.create({
+  mapButton: {
+    alignSelf: 'center',
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: '#cccccc',
+    borderRadius: 6,
+    paddingVertical: Spacing.two,
+    paddingHorizontal: Spacing.four,
+  },
+  mapText: { fontSize: 20, lineHeight: 26 },
   day: { fontSize: 30, lineHeight: 36, color: '#a3a3a3', marginTop: Spacing.three },
   dayActions: {
     flexDirection: 'row',

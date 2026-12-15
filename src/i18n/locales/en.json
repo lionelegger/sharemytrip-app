@@ -180,5 +180,16 @@
     "removeTitle": "Remove {{name}}?",
     "removeMessage": "They will no longer see “{{trip}}”.",
     "inUse": "{{name}} already shares events, payments or refunds in this trip, so they cannot be removed."
+  },
+  "place": {
+    "onMap": "On the map",
+    "notOnMap": "Pick a suggestion to put it on the map"
+  },
+  "map": {
+    "show": "Show on the map",
+    "open": "Open",
+    "empty": "No event has a place on the map yet. In an event, type a departure or arrival place and pick one of the suggestions.",
+    "missing_one": "{{count}} event has no place on the map.",
+    "missing_other": "{{count}} events have no place on the map."
   }
 }
