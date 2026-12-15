@@ -9,12 +9,17 @@ import { BottomTabInset, MaxContentWidth, Spacing, TopTabInset } from '@/constan
 export function Screen({ children, inTabs = true }: { children: ReactNode; inTabs?: boolean }) {
   return (
     <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea} edges={inTabs ? ['top', 'left', 'right'] : ['left', 'right']}>
+      <SafeAreaView
+        style={styles.safeArea}
+        edges={inTabs ? ['top', 'left', 'right'] : ['left', 'right']}>
         <ScrollView
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={[
             styles.content,
-            inTabs && { paddingTop: TopTabInset + Spacing.four, paddingBottom: BottomTabInset + Spacing.four },
+            inTabs && {
+              paddingTop: TopTabInset + Spacing.four,
+              paddingBottom: BottomTabInset + Spacing.four,
+            },
           ]}>
           {children}
         </ScrollView>

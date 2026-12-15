@@ -6,6 +6,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { STATUS_COLORS } from '@/components/budget-view';
 import { ThemedText } from '@/components/themed-text';
 import { TripMap } from '@/components/trip-map';
+import { TripNav } from '@/components/trip-nav';
 import { ErrorText } from '@/components/ui/form';
 import { Spacing } from '@/constants/theme';
 import { typeGlyph } from '@/domain/action-types';
@@ -76,6 +77,7 @@ export default function TripMapScreen() {
   return (
     <View style={styles.screen}>
       <Stack.Screen options={{ title: trip.name }} />
+      <TripNav tripId={trip.id} active="map" />
       {items.length === 0 ? (
         <View style={styles.message}>
           <ThemedText themeColor="textSecondary" style={styles.center}>

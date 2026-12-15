@@ -69,18 +69,20 @@ function RootNavigator() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="(app)" />
-        <Stack.Screen
-          name="trip/[id]"
-          options={({ navigation }) => ({
-            ...headerOptions,
-            headerLeft: navigation.canGoBack()
-              ? undefined
-              : () => <HeaderBack href="/" label={t('tabs.trips')} />,
-          })}
-        />
+        {['trip/[id]', 'trip-map/[id]', 'trip-budget/[id]'].map((name) => (
+          <Stack.Screen
+            key={name}
+            name={name}
+            options={({ navigation }) => ({
+              ...headerOptions,
+              headerLeft: navigation.canGoBack()
+                ? undefined
+                : () => <HeaderBack href="/" label={t('tabs.trips')} />,
+            })}
+          />
+        ))}
         <Stack.Screen name="action/[id]" options={headerOptions} />
         <Stack.Screen name="trip-settings/[id]" options={headerOptions} />
-        <Stack.Screen name="trip-map/[id]" options={headerOptions} />
       </Stack.Protected>
       <Stack.Screen name="invite/[token]" options={headerOptions} />
       <Stack.Protected guard={!signedIn}>

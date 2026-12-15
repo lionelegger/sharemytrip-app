@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  balanceStatus,
   computeBudget,
   paymentStatus,
   settle,
@@ -18,7 +19,10 @@ function presentationTrip(): TripAction[] {
       name: 'Flight to Bangkok',
       price: eur(2400),
       participantIds: ['toto', 'tata'],
-      payments: [{ id: 'p1', memberId: 'toto', amount: eur(1600) }, { id: 'p2', memberId: 'toto', amount: eur(800) }],
+      payments: [
+        { id: 'p1', memberId: 'toto', amount: eur(1600) },
+        { id: 'p2', memberId: 'toto', amount: eur(800) },
+      ],
     },
     {
       id: 'hotel',
@@ -49,9 +53,15 @@ describe('paymentStatus', () => {
   it('covers the five statuses', () => {
     expect(paymentStatus({ ...base, price: null, payments: [] })).toBe('not_priced');
     expect(paymentStatus({ ...base, price: 100, payments: [] })).toBe('nothing_paid');
-    expect(paymentStatus({ ...base, price: 100, payments: [{ id: 'p', memberId: 'x', amount: 40 }] })).toBe('partially_paid');
-    expect(paymentStatus({ ...base, price: 100, payments: [{ id: 'p', memberId: 'x', amount: 100 }] })).toBe('all_paid');
-    expect(paymentStatus({ ...base, price: 100, payments: [{ id: 'p', memberId: 'x', amount: 120 }] })).toBe('overpaid');
+    expect(
+      paymentStatus({ ...base, price: 100, payments: [{ id: 'p', memberId: 'x', amount: 40 }] }),
+    ).toBe('partially_paid');
+    expect(
+      paymentStatus({ ...base, price: 100, payments: [{ id: 'p', memberId: 'x', amount: 100 }] }),
+    ).toBe('all_paid');
+    expect(
+      paymentStatus({ ...base, price: 100, payments: [{ id: 'p', memberId: 'x', amount: 120 }] }),
+    ).toBe('overpaid');
   });
 });
 
@@ -94,17 +104,27 @@ describe('computeBudget', () => {
   });
 
   it('keeps the price of actions without participants apart', () => {
-    const budget = computeBudget(['a'], [
-      { id: 'x', name: 'x', price: 500, participantIds: [], payments: [] },
-    ]);
+    const budget = computeBudget(
+      ['a'],
+      [{ id: 'x', name: 'x', price: 500, participantIds: [], payments: [] }],
+    );
     expect(budget.unassigned).toBe(500);
     expect(budget.members[0].share).toBe(0);
   });
 
   it('counts payments made by someone who does not take part', () => {
-    const budget = computeBudget(['a', 'b'], [
-      { id: 'x', name: 'gift', price: 300, participantIds: ['b'], payments: [{ id: 'p', memberId: 'a', amount: 300 }] },
-    ]);
+    const budget = computeBudget(
+      ['a', 'b'],
+      [
+        {
+          id: 'x',
+          name: 'gift',
+          price: 300,
+          participantIds: ['b'],
+          payments: [{ id: 'p', memberId: 'a', amount: 300 }],
+        },
+      ],
+    );
     const byId = Object.fromEntries(budget.members.map((m) => [m.memberId, m]));
     expect(byId.a.stillToPay).toBe(-300);
     expect(byId.b.stillToPay).toBe(300);
@@ -122,13 +142,46 @@ describe('settle', () => {
 
   it('brings everyone to zero once settlements are recorded as transfers', () => {
     const actions: TripAction[] = [
-      { id: '1', name: 'dinner', price: 9000, participantIds: ['a', 'b', 'c'], payments: [{ id: 'p', memberId: 'a', amount: 9000 }] },
-      { id: '2', name: 'taxi', price: 3000, participantIds: ['b', 'c'], payments: [{ id: 'q', memberId: 'b', amount: 3000 }] },
+      {
+        id: '1',
+        name: 'dinner',
+        price: 9000,
+        participantIds: ['a', 'b', 'c'],
+        payments: [{ id: 'p', memberId: 'a', amount: 9000 }],
+      },
+      {
+        id: '2',
+        name: 'taxi',
+        price: 3000,
+        participantIds: ['b', 'c'],
+        payments: [{ id: 'q', memberId: 'b', amount: 3000 }],
+      },
     ];
     const ids = ['a', 'b', 'c'];
     const settlements = settle(computeBudget(ids, actions));
-    const transfers = settlements.map((s, i) => ({ id: String(i), fromId: s.fromId, toId: s.toId!, amount: s.amount }));
+    const transfers = settlements.map((s, i) => ({
+      id: String(i),
+      fromId: s.fromId,
+      toId: s.toId!,
+      amount: s.amount,
+    }));
     const after = computeBudget(ids, actions, transfers);
     expect(after.members.every((m) => m.stillToPay === 0)).toBe(true);
+  });
+});
+
+describe('balanceStatus', () => {
+  const b = (paid: number, share: number) => ({
+    memberId: 'x',
+    paid,
+    share,
+    transfersNet: 0,
+    stillToPay: share - paid,
+  });
+  it('colours the still-to-pay pill like the original', () => {
+    expect(balanceStatus(b(0, 100))).toBe('nothing_paid');
+    expect(balanceStatus(b(40, 100))).toBe('partially_paid');
+    expect(balanceStatus(b(100, 100))).toBe('all_paid');
+    expect(balanceStatus(b(150, 100))).toBe('overpaid');
   });
 });

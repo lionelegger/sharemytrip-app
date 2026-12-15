@@ -17,7 +17,10 @@
     "whoRefundsWhom": "Qui rembourse qui",
     "pays": "{{from}} verse {{amount}} à {{to}}",
     "paysVendors": "{{from}} doit encore {{amount}} pour les réservations",
-    "allSettled": "Tout le monde est quitte."
+    "allSettled": "Tout le monde est quitte.",
+    "price": "Prix",
+    "totalPaid": "Total payé",
+    "totalTrip": "Total voyage"
   },
   "status": {
     "not_priced": "Sans prix",
@@ -191,5 +194,10 @@
     "empty": "Aucun événement n'a encore de lieu sur la carte. Dans un événement, tape un lieu de départ ou d'arrivée et choisis une des suggestions.",
     "missing_one": "{{count}} événement n'a pas de lieu sur la carte.",
     "missing_other": "{{count}} événements n'ont pas de lieu sur la carte."
+  },
+  "tripNav": {
+    "plan": "Plan",
+    "map": "Carte",
+    "budget": "Budget"
   }
 }

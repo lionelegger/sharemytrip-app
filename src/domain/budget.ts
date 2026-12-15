@@ -36,11 +36,7 @@ export type Transfer = {
 };
 
 export type PaymentStatus =
-  | 'not_priced'
-  | 'nothing_paid'
-  | 'partially_paid'
-  | 'all_paid'
-  | 'overpaid';
+  'not_priced' | 'nothing_paid' | 'partially_paid' | 'all_paid' | 'overpaid';
 
 export function sumPayments(action: TripAction): number {
   return action.payments.reduce((total, p) => total + p.amount, 0);
@@ -191,4 +187,16 @@ export function settle(budget: TripBudget): Settlement[] {
     }
   }
   return result;
+}
+
+/**
+ * Colour of a traveller's "still to pay" pill, as in the original budget table:
+ * overpaid (others owe them), settled, nothing paid yet, or partly paid.
+ */
+export function balanceStatus(balance: MemberBalance): PaymentStatus {
+  if (balance.stillToPay < 0) return 'overpaid';
+  if (balance.stillToPay === 0) return 'all_paid';
+  return balance.paid + Math.max(0, -balance.transfersNet) === 0
+    ? 'nothing_paid'
+    : 'partially_paid';
 }

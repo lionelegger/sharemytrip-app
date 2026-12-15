@@ -6,17 +6,18 @@ import { Avatar } from '@/components/avatar';
 import { cardStyles } from '@/components/budget-view';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Button, Chip, ErrorText } from '@/components/ui/form';
+import { Button, Chip, ErrorText, TextField } from '@/components/ui/form';
 import { Spacing } from '@/constants/theme';
 import { confirm } from '@/lib/confirm';
 import { createInvite, inviteUrl, removeMember, shareInvite } from '@/lib/invites';
-import { listMembers, type Member, type Trip } from '@/lib/trips';
+import { addMemberByEmail, listMembers, type Member, type Trip } from '@/lib/trips';
 
 /** The owner's view of who travels: invite by link, and remove a traveller. */
 export function TravellersSettings({ trip, me }: { trip: Trip; me: string }) {
   const { t } = useTranslation();
   const [members, setMembers] = useState<Member[]>([]);
   const [busy, setBusy] = useState(false);
+  const [email, setEmail] = useState('');
   const [info, setInfo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -39,6 +40,20 @@ export function TravellersSettings({ trip, me }: { trip: Trip; me: string }) {
       setError((e as Error).message);
     }
     setBusy(false);
+  }
+
+  async function addByEmail() {
+    if (!email.trim()) return;
+    setError(null);
+    setInfo(null);
+    try {
+      if (await addMemberByEmail(trip.id, email)) {
+        setEmail('');
+        load();
+      } else setError(t('trips.memberNotFound'));
+    } catch (e) {
+      setError((e as Error).message);
+    }
   }
 
   async function remove(member: Member) {
@@ -87,6 +102,15 @@ export function TravellersSettings({ trip, me }: { trip: Trip; me: string }) {
       </ThemedText>
       <Button title={t('invite.create')} onPress={invite} busy={busy} />
       {info ? <ThemedText type="small">{info}</ThemedText> : null}
+      <TextField
+        label={t('trips.addMember')}
+        placeholder="friend@example.com"
+        value={email}
+        onChangeText={setEmail}
+        autoCapitalize="none"
+        keyboardType="email-address"
+      />
+      <Button title={t('trips.add')} onPress={addByEmail} variant="secondary" />
       <ErrorText message={error} />
     </>
   );

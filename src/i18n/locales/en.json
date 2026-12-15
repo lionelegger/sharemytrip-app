@@ -17,7 +17,10 @@
     "whoRefundsWhom": "Who refunds whom",
     "pays": "{{from}} pays {{amount}} to {{to}}",
     "paysVendors": "{{from}} still owes {{amount}} for bookings",
-    "allSettled": "Everyone is settled."
+    "allSettled": "Everyone is settled.",
+    "price": "Price",
+    "totalPaid": "Total paid",
+    "totalTrip": "Total trip"
   },
   "status": {
     "not_priced": "Not priced",
@@ -191,5 +194,10 @@
     "empty": "No event has a place on the map yet. In an event, type a departure or arrival place and pick one of the suggestions.",
     "missing_one": "{{count}} event has no place on the map.",
     "missing_other": "{{count}} events have no place on the map."
+  },
+  "tripNav": {
+    "plan": "Plan",
+    "map": "Map",
+    "budget": "Budget"
   }
 }

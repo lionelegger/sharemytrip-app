@@ -34,6 +34,8 @@ type Props = {
   onSettle?: (s: Settlement) => void;
   /** Hides the list of events, when the page shows them already. */
   showActions?: boolean;
+  /** Hides each traveller's balance, when the page shows them already. */
+  showBalances?: boolean;
 };
 
 /** Trip events with their payment status, each traveller's balance, and who refunds whom. */
@@ -44,6 +46,7 @@ export function BudgetView({
   transfers = [],
   onSettle,
   showActions = true,
+  showBalances = true,
 }: Props) {
   const { t } = useTranslation();
   const money = (n: number) => formatMoney(n, currency);
@@ -70,23 +73,27 @@ export function BudgetView({
         </ThemedView>
       )}
 
-      <ThemedText type="smallBold" style={styles.section}>
-        {t('budget.title')}
-      </ThemedText>
-      <ThemedView type="backgroundElement" style={styles.card}>
-        {budget.members.map((m) => (
-          <View key={m.memberId} style={styles.row}>
-            <ThemedText style={styles.grow}>{name(m.memberId)}</ThemedText>
-            <ThemedText type="small">
-              {t('budget.stillToPay')}: {money(m.stillToPay)}
-            </ThemedText>
-          </View>
-        ))}
-        <View style={styles.row}>
-          <ThemedText style={styles.grow}>{t('budget.toVendors')}</ThemedText>
-          <ThemedText type="small">{money(budget.stillToPayToVendors)}</ThemedText>
-        </View>
-      </ThemedView>
+      {showBalances && (
+        <>
+          <ThemedText type="smallBold" style={styles.section}>
+            {t('budget.title')}
+          </ThemedText>
+          <ThemedView type="backgroundElement" style={styles.card}>
+            {budget.members.map((m) => (
+              <View key={m.memberId} style={styles.row}>
+                <ThemedText style={styles.grow}>{name(m.memberId)}</ThemedText>
+                <ThemedText type="small">
+                  {t('budget.stillToPay')}: {money(m.stillToPay)}
+                </ThemedText>
+              </View>
+            ))}
+            <View style={styles.row}>
+              <ThemedText style={styles.grow}>{t('budget.toVendors')}</ThemedText>
+              <ThemedText type="small">{money(budget.stillToPayToVendors)}</ThemedText>
+            </View>
+          </ThemedView>
+        </>
+      )}
 
       <ThemedText type="smallBold" style={styles.section}>
         {t('budget.whoRefundsWhom')}
