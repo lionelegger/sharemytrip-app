@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import { cardStyles } from '@/components/budget-view';
+import { HeaderBack } from '@/components/header-back';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -189,7 +190,19 @@ export default function ActionScreen() {
 
   return (
     <Screen inTabs={false}>
-      <Stack.Screen options={{ title: t(isNew ? 'action.newTitle' : 'action.editTitle') }} />
+      <Stack.Screen
+        options={{
+          title: t(isNew ? 'action.newTitle' : 'action.editTitle'),
+          headerLeft: router.canGoBack()
+            ? undefined
+            : () => (
+                <HeaderBack
+                  href={{ pathname: '/trip/[id]', params: { id: trip.id } }}
+                  label={trip.name}
+                />
+              ),
+        }}
+      />
       <ThemedText type="small" themeColor="textSecondary">
         {trip.name}
       </ThemedText>
