@@ -40,13 +40,15 @@ type ButtonProps = {
   title: string;
   onPress: () => void;
   busy?: boolean;
-  variant?: 'primary' | 'secondary';
+  variant?: 'primary' | 'secondary' | 'danger';
   disabled?: boolean;
 };
 
 export function Button({ title, onPress, busy, variant = 'primary', disabled }: ButtonProps) {
   const theme = useTheme();
-  const primary = variant === 'primary';
+  const filled = variant !== 'secondary';
+  const background =
+    variant === 'primary' ? Brand : variant === 'danger' ? Palette.danger : theme.backgroundElement;
   return (
     <Pressable
       accessibilityRole="button"
@@ -54,13 +56,13 @@ export function Button({ title, onPress, busy, variant = 'primary', disabled }: 
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
-        { backgroundColor: primary ? Brand : theme.backgroundElement },
+        { backgroundColor: background },
         (pressed || disabled) && styles.dimmed,
       ]}>
       {busy ? (
-        <ActivityIndicator color={primary ? '#fff' : theme.text} />
+        <ActivityIndicator color={filled ? '#fff' : theme.text} />
       ) : (
-        <ThemedText type="smallBold" style={primary && styles.primaryText}>
+        <ThemedText type="smallBold" style={filled && styles.primaryText}>
           {title}
         </ThemedText>
       )}

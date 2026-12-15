@@ -87,3 +87,27 @@ export async function addMemberByEmail(tripId: string, email: string): Promise<b
     await supabase.rpc('add_trip_member_by_email', { p_trip_id: tripId, p_email: email }),
   );
 }
+
+export type TripChanges = Pick<Trip, 'name' | 'currency' | 'date_start' | 'date_end'>;
+
+/** Only the trip's owner may change it (row-level security). */
+export async function updateTrip(id: string, changes: TripChanges): Promise<void> {
+  const rows = check(await supabase.from('trips').update(changes).eq('id', id).select('id'));
+  if (rows.length === 0) throw new Error('not_allowed');
+}
+
+/** Deletes the trip with all its events, payments and refunds. Owner only. */
+export async function deleteTrip(id: string): Promise<void> {
+  const rows = check(await supabase.from('trips').delete().eq('id', id).select('id'));
+  if (rows.length === 0) throw new Error('not_allowed');
+}
+
+/** How many events of the trip the user can see. */
+export async function countActions(tripId: string): Promise<number> {
+  const { count, error } = await supabase
+    .from('actions')
+    .select('id', { count: 'exact', head: true })
+    .eq('trip_id', tripId);
+  if (error) throw new Error(error.message);
+  return count ?? 0;
+}

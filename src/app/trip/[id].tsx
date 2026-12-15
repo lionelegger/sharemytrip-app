@@ -102,7 +102,20 @@ export default function TripScreen() {
 
   return (
     <Screen inTabs={false}>
-      <Stack.Screen options={{ title: trip.name }} />
+      <Stack.Screen
+        options={{
+          title: trip.name,
+          headerRight: isOwner
+            ? () => (
+                <Link href={{ pathname: '/trip-settings/[id]', params: { id: trip.id } }} asChild>
+                  <Pressable accessibilityRole="button" hitSlop={8} style={styles.settings}>
+                    <ThemedText style={styles.settingsText}>⚙︎ {t('tripSettings.title')}</ThemedText>
+                  </Pressable>
+                </Link>
+              )
+            : undefined,
+        }}
+      />
 
       <ThemedText type="smallBold">{t('action.events')}</ThemedText>
       {actions.length === 0 && (
@@ -205,6 +218,8 @@ function EventRow({
 }
 
 const styles = StyleSheet.create({
+  settings: { paddingHorizontal: Spacing.two },
+  settingsText: { color: '#ffffff', fontSize: 18 },
   member: { alignItems: 'center', gap: Spacing.three },
   grow: { flex: 1 },
   addMember: { gap: Spacing.two, marginTop: Spacing.two },

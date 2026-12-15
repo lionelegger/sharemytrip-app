@@ -149,5 +149,19 @@
   "settle": {
     "markDone": "Marquer comme payé",
     "done": "Enregistré"
+  },
+  "tripSettings": {
+    "title": "Réglages",
+    "start": "Début",
+    "end": "Fin",
+    "ownerOnly": "Seule la personne qui a créé ce voyage peut en modifier les réglages.",
+    "nameRequired": "Un nom est obligatoire.",
+    "invalidCurrency": "Utilise un code de devise à 3 lettres, comme EUR ou CHF.",
+    "endBeforeStart": "Le voyage ne peut pas finir avant de commencer.",
+    "currencyLocked": "La devise ne peut plus changer une fois que le voyage a des événements, car leurs taux de change en dépendent.",
+    "dangerZone": "Supprimer ce voyage",
+    "delete": "Supprimer le voyage",
+    "deleteTitle": "Supprimer « {{name}} » ?",
+    "deleteMessage": "Tous ses événements, paiements et remboursements seront supprimés pour tous les voyageurs. C'est définitif."
   }
 }

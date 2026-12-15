@@ -33,12 +33,21 @@ export function TripCard({ trip, me }: { trip: TripWithMembers; me: string | und
 
   return (
     <View style={styles.card}>
-      <Link href={href} asChild>
-        <Pressable style={styles.header}>
-          <ThemedText style={styles.name}>{trip.name}</ThemedText>
-          {dates ? <ThemedText style={styles.dates}>{dates}</ThemedText> : null}
-        </Pressable>
-      </Link>
+      <View>
+        <Link href={href} asChild>
+          <Pressable style={styles.header}>
+            <ThemedText style={styles.name}>{trip.name}</ThemedText>
+            {dates ? <ThemedText style={styles.dates}>{dates}</ThemedText> : null}
+          </Pressable>
+        </Link>
+        {isOwner ? (
+          <Link href={{ pathname: '/trip-settings/[id]', params: { id: trip.id } }} asChild>
+            <Pressable style={styles.settings} accessibilityRole="button" hitSlop={8}>
+              <ThemedText style={styles.settingsText}>⚙︎ {t('tripSettings.title')}</ThemedText>
+            </Pressable>
+          </Link>
+        ) : null}
+      </View>
 
       {others.length > 0 || isOwner ? (
         <View style={styles.people}>
@@ -91,11 +100,14 @@ const styles = StyleSheet.create({
   },
   header: {
     backgroundColor: Palette.primary,
-    paddingVertical: Spacing.four,
+    paddingTop: Spacing.five,
+    paddingBottom: Spacing.four,
     paddingHorizontal: Spacing.three,
     alignItems: 'center',
     gap: Spacing.one,
   },
+  settings: { position: 'absolute', top: Spacing.two, right: Spacing.three },
+  settingsText: { color: 'rgba(255,255,255,0.75)', fontSize: 18 },
   name: {
     color: '#ffffff',
     fontFamily: FontFamily.bold,
