@@ -11,6 +11,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { DateTimeField } from '@/components/ui/date-time-field';
 import { PlaceField, type Coords } from '@/components/ui/place-field';
+import { RateField } from '@/components/ui/rate-field';
 import { Button, Chip, ChipRow, ErrorText, TextField, ToggleRow } from '@/components/ui/form';
 import { Spacing } from '@/constants/theme';
 import { PAYMENT_METHODS } from '@/domain/action-types';
@@ -253,12 +254,13 @@ export default function ActionScreen() {
         </View>
       </View>
       {foreign && (
-        <TextField
-          label={t('action.rate', { currency: trip.currency })}
-          placeholder={t('action.rateHint', { from: form.currency, to: trip.currency })}
+        <RateField
+          from={form.currency.toUpperCase()}
+          to={trip.currency}
+          startDate={form.startDate}
           value={form.rate}
-          onChangeText={(v) => set('rate', v)}
-          keyboardType="decimal-pad"
+          onChange={(v) => set('rate', v)}
+          manual={action !== null && action.rate_to_trip !== 1}
         />
       )}
 

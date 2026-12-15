@@ -57,6 +57,15 @@ under a black navbar, and event types drawn with the
 SIL Open Font License). The palette and the five payment-status colours live in
 `src/constants/theme.ts`; the type → glyph table in `src/domain/action-types.ts`.
 
+## Exchange rates
+
+When an event is priced in another currency than the trip's, the rate fills
+itself from [Frankfurter](https://frankfurter.dev): European Central Bank
+reference rates, free and without a key. It uses the rate of the event's start
+day once that day has passed, otherwise the latest one. A rate typed by hand
+(e.g. what the bank actually charged) is kept. Currencies the ECB does not
+publish (about 30 are covered) are typed by hand.
+
 ## Map
 
 The trip map is a [Leaflet](https://leafletjs.com) page with

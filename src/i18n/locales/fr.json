@@ -199,5 +199,12 @@
     "plan": "Plan",
     "map": "Carte",
     "budget": "Budget"
+  },
+  "rates": {
+    "auto": "Taux de la Banque centrale européenne du {{date}}",
+    "unsupported": "Pas de taux automatique pour {{currency}} : saisis le taux toi-même.",
+    "error": "Impossible d'obtenir le taux : saisis-le toi-même ou réessaie plus tard.",
+    "manual": "Taux saisi à la main.",
+    "useEcb": "Utiliser le taux BCE"
   }
 }

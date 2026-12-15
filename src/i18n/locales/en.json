@@ -199,5 +199,12 @@
     "plan": "Plan",
     "map": "Map",
     "budget": "Budget"
+  },
+  "rates": {
+    "auto": "European Central Bank rate of {{date}}",
+    "unsupported": "No automatic rate for {{currency}}: type the rate yourself.",
+    "error": "Could not get the rate: type it yourself, or try again later.",
+    "manual": "Rate typed by hand.",
+    "useEcb": "Use the ECB rate"
   }
 }
