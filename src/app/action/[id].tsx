@@ -163,12 +163,11 @@ export default function ActionScreen() {
     setBusy(true);
     try {
       if (isNew) {
-        const newId = await createAction(input, me, form.participantIds);
-        router.replace({ pathname: '/action/[id]', params: { id: newId } });
+        await createAction(input, me, form.participantIds);
       } else if (action) {
         await updateAction(action.id, input, action.participantIds, form.participantIds);
-        router.back();
       }
+      backToTrip(trip.id);
     } catch (e) {
       setError((e as Error).message);
     }
@@ -180,7 +179,7 @@ export default function ActionScreen() {
     setBusy(true);
     try {
       await deleteAction(action.id);
-      router.back();
+      backToTrip(action.trip_id);
     } catch (e) {
       const message = (e as Error).message;
       setError(message === 'not_allowed' ? t('action.onlyOwnerDeletes') : message);
@@ -505,6 +504,12 @@ function Payments({
       <Button title={t('action.addPayment')} onPress={addTyped} busy={busy} variant="secondary" />
     </>
   );
+}
+
+/** Back to the trip page, even when this page was opened directly (e.g. a web link). */
+function backToTrip(tripId: string) {
+  if (router.canGoBack()) router.back();
+  else router.replace({ pathname: '/trip/[id]', params: { id: tripId } });
 }
 
 const styles = StyleSheet.create({
