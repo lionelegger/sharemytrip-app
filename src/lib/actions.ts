@@ -25,7 +25,6 @@ export type ActionRecord = {
   end_at: string | null;
   end_lat: number | null;
   end_lng: number | null;
-  private: boolean;
   participantIds: string[];
   payments: PaymentRecord[];
 };
@@ -44,7 +43,7 @@ export type ActionInput = Omit<ActionRecord, 'id' | 'owner_id' | 'participantIds
 const ACTION_COLUMNS = `
   id, trip_id, type_key, owner_id, name, company, reservation, note,
   price, currency, rate_to_trip, start_name, start_at, start_lat, start_lng,
-  end_name, end_at, end_lat, end_lng, private,
+  end_name, end_at, end_lat, end_lng,
   action_participants ( user_id ),
   payments ( id, user_id, amount, method_key, rate_to_trip, paid_at )
 `;
@@ -95,8 +94,7 @@ export async function getAction(id: string): Promise<ActionRecord | null> {
 
 /**
  * Creates an action and its participants. The id is made here rather than
- * read back from the insert: reading back a private action would go through
- * its visibility rule before its participants exist.
+ * read back from the insert, so creating never depends on reading it back.
  */
 export async function createAction(
   input: ActionInput,

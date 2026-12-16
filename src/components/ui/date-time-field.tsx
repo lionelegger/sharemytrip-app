@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Brand } from '@/components/ui/form';
+import { Brand, Field } from '@/components/ui/form';
 import { Spacing } from '@/constants/theme';
 import { formatDateValue, pickerDate, toDateValue, toTimeValue } from '@/domain/dates';
 import { useTheme } from '@/hooks/use-theme';
@@ -48,10 +48,7 @@ export function DateTimeField({ mode, label, value, onChange, fallback }: DateTi
   }
 
   return (
-    <>
-      <ThemedText type="small" themeColor="textSecondary">
-        {label}
-      </ThemedText>
+    <Field label={label}>
       <View style={[styles.field, { backgroundColor: theme.backgroundElement }]}>
         <Pressable accessibilityRole="button" onPress={open} style={styles.grow}>
           <ThemedText themeColor={shown ? 'text' : 'textSecondary'} numberOfLines={1}>
@@ -96,7 +93,7 @@ export function DateTimeField({ mode, label, value, onChange, fallback }: DateTi
           </View>
         </Modal>
       )}
-    </>
+    </Field>
   );
 }
 

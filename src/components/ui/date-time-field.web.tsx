@@ -1,4 +1,4 @@
-import { ThemedText } from '@/components/themed-text';
+import { Field } from '@/components/ui/form';
 import { FontFamily, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -10,10 +10,7 @@ import type { DateTimeFieldProps } from './date-time-field';
 export function DateTimeField({ mode, label, value, onChange }: DateTimeFieldProps) {
   const theme = useTheme();
   return (
-    <>
-      <ThemedText type="small" themeColor="textSecondary">
-        {label}
-      </ThemedText>
+    <Field label={label}>
       <input
         type={mode}
         value={value}
@@ -25,7 +22,7 @@ export function DateTimeField({ mode, label, value, onChange }: DateTimeFieldPro
           backgroundColor: theme.backgroundElement,
         }}
       />
-    </>
+    </Field>
   );
 }
 

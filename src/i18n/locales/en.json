@@ -67,7 +67,10 @@
     "addRemove": "Add/Remove",
     "addFriends": "Add friends",
     "plan": "Plan this trip",
-    "beforeAfter": "Before/After"
+    "beforeAfter": "Before/After",
+    "filterAll": "All",
+    "filterMine": "My events",
+    "noneOfMine": "You don’t take part in any event yet."
   },
   "categories": {
     "travel": "Travel",
@@ -110,7 +113,6 @@
     "addEvent": "Add an event",
     "newTitle": "New event",
     "editTitle": "Edit event",
-    "type": "Type",
     "name": "Name",
     "namePlaceholder": "Flight to Bangkok",
     "price": "Price",
@@ -131,9 +133,7 @@
     "company": "Company",
     "reservation": "Booking reference",
     "note": "Notes",
-    "private": "Private: only the people sharing it can see it",
-    "participants": "Shared by",
-    "save": "Save",
+    "participants": "Split between",
     "delete": "Delete event",
     "onlyOwnerDeletes": "Only the person who created this event can delete it.",
     "nameRequired": "A name is required.",
@@ -147,8 +147,19 @@
     "method": "Method",
     "iPaidMyPart": "I paid my part ({{amount}})",
     "remove": "Remove",
-    "saveFirst": "Save the event to record payments.",
-    "myShare": "My share: {{amount}}"
+    "saveFirst": "Give the event a name to record payments.",
+    "myShare": "My share: {{amount}}",
+    "additionalInfo": "Additional information",
+    "saving": "Saving…",
+    "saved": "Saved",
+    "failed": "Not saved",
+    "save": "Save",
+    "expense": "Expense",
+    "splitSummary_one": "{{total}} paid by 1 person.",
+    "splitSummary_other": "{{total}} split between {{count}}: {{each}} each.",
+    "splitNoPrice_one": "Shared by 1 person, no price yet.",
+    "splitNoPrice_other": "Shared between {{count}}, no price yet.",
+    "splitNobody": "Nobody shares it yet."
   },
   "settle": {
     "markDone": "Mark as paid",

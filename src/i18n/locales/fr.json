@@ -67,7 +67,10 @@
     "addRemove": "Ajouter/Retirer",
     "addFriends": "Ajouter des amis",
     "plan": "Planifier ce voyage",
-    "beforeAfter": "Avant/Après"
+    "beforeAfter": "Avant/Après",
+    "filterAll": "Tout",
+    "filterMine": "Mes activités",
+    "noneOfMine": "Vous ne participez encore à aucune activité."
   },
   "categories": {
     "travel": "Transport",
@@ -110,7 +113,6 @@
     "addEvent": "Ajouter un événement",
     "newTitle": "Nouvel événement",
     "editTitle": "Modifier l’événement",
-    "type": "Type",
     "name": "Nom",
     "namePlaceholder": "Vol pour Bangkok",
     "price": "Prix",
@@ -131,9 +133,7 @@
     "company": "Compagnie",
     "reservation": "Référence de réservation",
     "note": "Notes",
-    "private": "Privé : visible seulement par les personnes qui le partagent",
-    "participants": "Partagé par",
-    "save": "Enregistrer",
+    "participants": "Réparti entre",
     "delete": "Supprimer l’événement",
     "onlyOwnerDeletes": "Seule la personne qui a créé cet événement peut le supprimer.",
     "nameRequired": "Le nom est obligatoire.",
@@ -147,8 +147,19 @@
     "method": "Moyen",
     "iPaidMyPart": "J’ai payé ma part ({{amount}})",
     "remove": "Retirer",
-    "saveFirst": "Enregistrez l’événement pour saisir des paiements.",
-    "myShare": "Ma part : {{amount}}"
+    "saveFirst": "Donnez un nom à l’événement pour saisir des paiements.",
+    "myShare": "Ma part : {{amount}}",
+    "additionalInfo": "Informations complémentaires",
+    "saving": "Enregistrement…",
+    "saved": "Enregistré",
+    "failed": "Non enregistré",
+    "save": "Enregistrer",
+    "expense": "Dépense",
+    "splitSummary_one": "{{total}} payé par 1 personne.",
+    "splitSummary_other": "{{total}} réparti entre {{count}} : {{each}} chacun.",
+    "splitNoPrice_one": "Partagé par 1 personne, pas encore de prix.",
+    "splitNoPrice_other": "Partagé entre {{count}}, pas encore de prix.",
+    "splitNobody": "Personne ne le partage encore."
   },
   "settle": {
     "markDone": "Marquer comme payé",

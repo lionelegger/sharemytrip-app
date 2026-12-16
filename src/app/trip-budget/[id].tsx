@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { BudgetTable } from '@/components/budget-table';
 import { BudgetView } from '@/components/budget-view';
+import { EventFilterChips, filterEvents, useEventFilter } from '@/components/event-filter';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { TripNav } from '@/components/trip-nav';
@@ -30,6 +31,7 @@ export default function TripBudgetScreen() {
   const [actions, setActions] = useState<ActionRecord[]>([]);
   const [transfers, setTransfers] = useState<Transfer[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [filter, setFilter] = useEventFilter();
 
   const load = useCallback(async () => {
     try {
@@ -75,6 +77,13 @@ export default function TripBudgetScreen() {
   const budgetActions = toBudgetActions(actions);
   const memberIds = members.map((m) => m.user_id);
   const budget = computeBudget(memberIds, budgetActions, transfers);
+  // The table can show only your events. Its totals then cover just those
+  // events (refunds between travellers aren't theirs); the refunds below
+  // always cover the whole trip.
+  const me = session?.user.id;
+  const tableRecords = filterEvents(actions, filter, me);
+  const tableActions = toBudgetActions(tableRecords);
+  const tableBudget = filter === 'all' ? budget : computeBudget(memberIds, tableActions, []);
   const names = Object.fromEntries(members.map((m) => [m.user_id, m.first_name || m.email || '?']));
 
   return (
@@ -90,13 +99,17 @@ export default function TripBudgetScreen() {
           <ThemedText themeColor="textSecondary">{t('trips.noActions')}</ThemedText>
         ) : (
           <>
+            <EventFilterChips value={filter} onChange={setFilter} />
+            {tableRecords.length === 0 ? (
+              <ThemedText themeColor="textSecondary">{t('trips.noneOfMine')}</ThemedText>
+            ) : null}
             <BudgetTable
-              records={actions}
-              actions={budgetActions}
+              records={tableRecords}
+              actions={tableActions}
               members={members}
-              budget={budget}
+              budget={tableBudget}
               currency={trip.currency}
-              me={session?.user.id}
+              me={me}
             />
             <BudgetView
               names={names}

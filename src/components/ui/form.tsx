@@ -8,6 +8,8 @@ import {
   type TextInputProps,
 } from 'react-native';
 
+import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+
 import { ThemedText } from '@/components/themed-text';
 import { FontFamily, Palette, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -16,13 +18,48 @@ import type { ReactNode } from 'react';
 
 export const Brand = Palette.primary;
 
-export function TextField({ label, style, ...props }: TextInputProps & { label: string }) {
-  const theme = useTheme();
+/**
+ * A field's label, in the text colour, with optional content on its right
+ * (e.g. whether a place is on the map).
+ */
+export function FieldLabel({ label, extra }: { label: string; extra?: ReactNode }) {
   return (
-    <>
-      <ThemedText type="small" themeColor="textSecondary">
+    <View style={styles.labelRow}>
+      <ThemedText type="small" style={styles.label}>
         {label}
       </ThemedText>
+      {extra}
+    </View>
+  );
+}
+
+/** A label above its control, always the same small distance apart. */
+export function Field({
+  label,
+  extra,
+  children,
+}: {
+  label: string;
+  extra?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <View style={styles.field}>
+      <FieldLabel label={label} extra={extra} />
+      {children}
+    </View>
+  );
+}
+
+export function TextField({
+  label,
+  labelExtra,
+  style,
+  ...props
+}: TextInputProps & { label: string; labelExtra?: ReactNode }) {
+  const theme = useTheme();
+  return (
+    <Field label={label} extra={labelExtra}>
       <TextInput
         placeholderTextColor={theme.textSecondary}
         style={[
@@ -32,7 +69,7 @@ export function TextField({ label, style, ...props }: TextInputProps & { label: 
         ]}
         {...props}
       />
-    </>
+    </Field>
   );
 }
 
@@ -42,9 +79,11 @@ type ButtonProps = {
   busy?: boolean;
   variant?: 'primary' | 'secondary' | 'danger';
   disabled?: boolean;
+  /** A symbol before the title, e.g. { ios: 'trash', android: 'delete', web: 'delete' }. */
+  icon?: SymbolViewProps['name'];
 };
 
-export function Button({ title, onPress, busy, variant = 'primary', disabled }: ButtonProps) {
+export function Button({ title, onPress, busy, variant = 'primary', disabled, icon }: ButtonProps) {
   const theme = useTheme();
   const filled = variant !== 'secondary';
   const background =
@@ -63,9 +102,14 @@ export function Button({ title, onPress, busy, variant = 'primary', disabled }: 
       {busy ? (
         <ActivityIndicator color={filled ? '#fff' : theme.text} />
       ) : (
-        <ThemedText type="smallBold" style={filled && styles.primaryText}>
-          {title}
-        </ThemedText>
+        <View style={styles.buttonContent}>
+          {icon ? (
+            <SymbolView name={icon} size={18} tintColor={filled ? '#ffffff' : theme.text} />
+          ) : null}
+          <ThemedText type="smallBold" style={filled && styles.primaryText}>
+            {title}
+          </ThemedText>
+        </View>
       )}
     </Pressable>
   );
@@ -108,6 +152,7 @@ export function ChipRow({ children }: { children: ReactNode }) {
   return <View style={styles.chipRow}>{children}</View>;
 }
 
+/** A switch with its label on the right. */
 export function ToggleRow({
   label,
   value,
@@ -119,10 +164,10 @@ export function ToggleRow({
 }) {
   return (
     <View style={styles.toggleRow}>
-      <ThemedText type="small" style={styles.grow}>
+      <Switch value={value} onValueChange={onValueChange} accessibilityLabel={label} />
+      <ThemedText type="small" style={styles.label}>
         {label}
       </ThemedText>
-      <Switch value={value} onValueChange={onValueChange} />
     </View>
   );
 }
@@ -136,7 +181,9 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     paddingVertical: Spacing.one,
   },
-  grow: { flex: 1 },
+  field: { gap: Spacing.one },
+  labelRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  label: { color: '#000000' },
   input: {
     borderRadius: Spacing.one,
     borderWidth: 1,
@@ -151,6 +198,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.two + 4,
     alignItems: 'center',
   },
+  buttonContent: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   primaryText: { color: '#fff' },
   // Keeps white buttons and chips visible on white cards.
   outlined: { borderWidth: 1, borderColor: '#cccccc' },

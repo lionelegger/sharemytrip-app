@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { STATUS_COLORS } from '@/components/budget-view';
 import { DayTimeline, ICON } from '@/components/day-timeline';
+import { EventFilterChips, filterEvents, useEventFilter } from '@/components/event-filter';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { TripNav } from '@/components/trip-nav';
@@ -32,6 +33,7 @@ export default function TripScreen() {
   const [actions, setActions] = useState<ActionRecord[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [legendHeight, setLegendHeight] = useState(0);
+  const [filter, setFilter] = useEventFilter();
 
   const load = useCallback(async () => {
     try {
@@ -61,7 +63,9 @@ export default function TripScreen() {
     );
   }
 
-  const isOwner = trip.owner_id === session?.user.id;
+  const me = session?.user.id;
+  const isOwner = trip.owner_id === me;
+  const shown = filterEvents(actions, filter, me);
   const budgetActions = toBudgetActions(actions);
   const statusOf = new Map(actions.map((a, i) => [a.id, paymentStatus(budgetActions[i])]));
   const colorOf = (a: ActionRecord) => STATUS_COLORS[statusOf.get(a.id)!];
@@ -80,11 +84,15 @@ export default function TripScreen() {
         }}
       />
       <Screen inTabs={false} wide>
+        {actions.length > 0 && <EventFilterChips value={filter} onChange={setFilter} />}
         {actions.length === 0 && (
           <ThemedText themeColor="textSecondary">{t('trips.noActions')}</ThemedText>
         )}
+        {actions.length > 0 && shown.length === 0 && (
+          <ThemedText themeColor="textSecondary">{t('trips.noneOfMine')}</ThemedText>
+        )}
         <View style={styles.days}>
-          {timelineDays(actions).map((day) => (
+          {timelineDays(shown).map((day) => (
             <View key={day.date ?? 'undated'} style={{ width: columnWidth }}>
               <ThemedText style={styles.day}>
                 {day.date ? dayTitle(day.date, i18n.language) : t('trips.beforeAfter')}

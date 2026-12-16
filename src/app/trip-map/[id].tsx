@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { STATUS_COLORS } from '@/components/budget-view';
+import { EventFilterChips, filterEvents, useEventFilter } from '@/components/event-filter';
 import { ThemedText } from '@/components/themed-text';
 import { TripMap } from '@/components/trip-map';
 import { TripNav } from '@/components/trip-nav';
@@ -13,6 +14,7 @@ import { typeGlyph } from '@/domain/action-types';
 import { paymentStatus } from '@/domain/budget';
 import { listActions, toBudgetActions, type ActionRecord } from '@/lib/actions';
 import { mapHtml, type MapItem } from '@/lib/map-html';
+import { useAuth } from '@/lib/auth';
 import { getTrip, type Trip } from '@/lib/trips';
 
 function point(lat: number | null, lng: number | null, name: string | null) {
@@ -26,6 +28,10 @@ export default function TripMapScreen() {
   const [trip, setTrip] = useState<Trip | null | undefined>(undefined);
   const [actions, setActions] = useState<ActionRecord[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const { session } = useAuth();
+  const me = session?.user.id;
+  const [filter, setFilter] = useEventFilter();
+  const shown = useMemo(() => filterEvents(actions, filter, me), [actions, filter, me]);
 
   useFocusEffect(
     useCallback(() => {
@@ -39,8 +45,8 @@ export default function TripMapScreen() {
   );
 
   const items = useMemo<MapItem[]>(() => {
-    const budget = toBudgetActions(actions);
-    return actions
+    const budget = toBudgetActions(shown);
+    return shown
       .map((a, i) => {
         const glyph = typeGlyph(a.type_key);
         return {
@@ -54,7 +60,7 @@ export default function TripMapScreen() {
         };
       })
       .filter((item) => item.start || item.end);
-  }, [actions]);
+  }, [shown]);
 
   const html = useMemo(() => mapHtml(items, { open: t('map.open') }), [items, t]);
   const openAction = useCallback(
@@ -73,7 +79,7 @@ export default function TripMapScreen() {
     );
   }
 
-  const missing = actions.length - items.length;
+  const missing = shown.length - items.length;
   return (
     <View style={styles.screen}>
       <Stack.Screen
@@ -82,6 +88,11 @@ export default function TripMapScreen() {
           headerRight: () => <TripNav tripId={trip.id} active="map" />,
         }}
       />
+      {actions.length > 0 ? (
+        <View style={styles.filter}>
+          <EventFilterChips value={filter} onChange={setFilter} />
+        </View>
+      ) : null}
       {items.length === 0 ? (
         <View style={styles.message}>
           <ThemedText themeColor="textSecondary" style={styles.center}>
@@ -102,6 +113,7 @@ export default function TripMapScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
+  filter: { paddingHorizontal: Spacing.three, paddingVertical: Spacing.two },
   loading: { marginTop: Spacing.six },
   message: { flex: 1, padding: Spacing.four, justifyContent: 'center' },
   center: { textAlign: 'center' },

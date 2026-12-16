@@ -107,7 +107,7 @@ export function DayTimeline({
     const href = { pathname: '/action/[id]', params: { id: a.id } } as const;
 
     if (e.startsToday) {
-      const title = `${a.name}${a.private ? ' 🔒' : ''}`;
+      const title = a.name;
       const nameLines = lines(title, NAME_FONT, rightW, 2);
       const place = isPoint(e) && a.start_name ? a.start_name : '';
       const placeLines = place ? lines(place, PLACE_FONT, rightW, 2) : 0;

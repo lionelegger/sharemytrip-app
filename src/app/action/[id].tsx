@@ -1,7 +1,7 @@
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { cardStyles } from '@/components/budget-view';
 import { HeaderBack } from '@/components/header-back';
@@ -13,8 +13,8 @@ import { DateTimeField } from '@/components/ui/date-time-field';
 import { MemberPicker } from '@/components/member-picker';
 import { PlaceField, type Coords } from '@/components/ui/place-field';
 import { RateField } from '@/components/ui/rate-field';
-import { Button, Chip, ChipRow, ErrorText, TextField, ToggleRow } from '@/components/ui/form';
-import { FontFamily, Palette, Spacing } from '@/constants/theme';
+import { Button, Chip, ChipRow, ErrorText, FieldLabel, TextField } from '@/components/ui/form';
+import { Palette, Spacing } from '@/constants/theme';
 import { PAYMENT_METHODS } from '@/domain/action-types';
 import { splitEvenly } from '@/domain/budget';
 import { amountToInput, joinDateTime, parseAmount, splitDateTime } from '@/domain/money';
@@ -49,7 +49,6 @@ type Form = {
   company: string;
   reservation: string;
   note: string;
-  private: boolean;
   participantIds: string[];
 };
 
@@ -77,11 +76,46 @@ function formFrom(action: ActionRecord | null, trip: Trip, members: Member[]): F
     company: action?.company ?? '',
     reservation: action?.reservation ?? '',
     note: action?.note ?? '',
-    private: action?.private ?? false,
     // A new event is shared by everybody by default.
     participantIds: action?.participantIds ?? members.map((m) => m.user_id),
   };
 }
+
+/** The row to save, or the message saying why the form can't be saved yet. */
+function toInput(form: Form, trip: Trip): { input: ActionInput } | { error: string } {
+  if (!form.name.trim()) return { error: 'action.nameRequired' };
+  const price = form.price.trim() === '' ? null : parseAmount(form.price);
+  if (form.price.trim() !== '' && price === null) return { error: 'action.invalidPrice' };
+  const currency = form.currency.trim().toUpperCase() || trip.currency;
+  const rate = currency !== trip.currency ? Number(form.rate.replace(',', '.')) : 1;
+  if (!(rate > 0)) return { error: 'action.invalidRate' };
+  return {
+    input: {
+      trip_id: trip.id,
+      type_key: form.typeKey,
+      name: form.name.trim(),
+      company: form.company.trim() || null,
+      reservation: form.reservation.trim() || null,
+      note: form.note.trim() || null,
+      price,
+      currency,
+      rate_to_trip: rate,
+      start_name: form.startName.trim() || null,
+      start_at: joinDateTime(form.startDate, form.startTime),
+      start_lat: form.startCoords?.lat ?? null,
+      start_lng: form.startCoords?.lng ?? null,
+      end_name: form.endName.trim() || null,
+      end_at: joinDateTime(form.endDate, form.endTime),
+      end_lat: form.endCoords?.lat ?? null,
+      end_lng: form.endCoords?.lng ?? null,
+    },
+  };
+}
+
+/** How long typing must pause before the event is saved. */
+const SAVE_DELAY = 700;
+
+type SaveState = 'idle' | 'saving' | 'saved' | 'failed';
 
 export default function ActionScreen() {
   const { id, tripId } = useLocalSearchParams<{ id: string; tripId?: string }>();
@@ -96,6 +130,18 @@ export default function ActionScreen() {
   const [form, setForm] = useState<Form | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [saveState, setSaveState] = useState<SaveState>('idle');
+
+  // Autosave bookkeeping, kept out of render: what was last saved (as JSON),
+  // the event's id once it exists, its saved participants, the latest form,
+  // the pending timer, and the save in flight (saves run one at a time).
+  const savedJson = useRef<string | null>(null);
+  const savedId = useRef<string | null>(isNew ? null : id);
+  const savedParticipants = useRef<string[]>([]);
+  const latest = useRef<{ form: Form; trip: Trip } | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  const deleted = useRef(false);
 
   const load = useCallback(async () => {
     try {
@@ -113,7 +159,16 @@ export default function ActionScreen() {
       setTrip(tr);
       setMembers(ms);
       setAction(existing);
-      setForm((f) => f ?? formFrom(existing, tr, ms));
+      setForm((f) => {
+        if (f) return f;
+        const initial = formFrom(existing, tr, ms);
+        // An existing event starts out saved; a new one once it has a name.
+        if (existing) {
+          savedJson.current = JSON.stringify(initial);
+          savedParticipants.current = existing.participantIds;
+        }
+        return initial;
+      });
     } catch (e) {
       setError((e as Error).message);
     }
@@ -123,6 +178,71 @@ export default function ActionScreen() {
     useCallback(() => {
       load();
     }, [load]),
+  );
+
+  const saveNow = useCallback(() => {
+    queue.current = queue.current.then(async () => {
+      const current = latest.current;
+      if (!current || deleted.current) return;
+      const json = JSON.stringify(current.form);
+      if (json === savedJson.current) return;
+      const result = toInput(current.form, current.trip);
+      if ('error' in result) {
+        // A new event without a name simply isn't created yet.
+        setError(savedId.current || current.form.name ? t(result.error) : null);
+        setSaveState('idle');
+        return;
+      }
+      setError(null);
+      setSaveState('saving');
+      try {
+        const participants = current.form.participantIds;
+        if (savedId.current) {
+          await updateAction(
+            savedId.current,
+            result.input,
+            savedParticipants.current,
+            participants,
+          );
+        } else {
+          savedId.current = await createAction(result.input, me, participants);
+          // From now on this page edits the event it created.
+          router.setParams({ id: savedId.current });
+        }
+        savedJson.current = json;
+        savedParticipants.current = participants;
+        setSaveState('saved');
+        const fresh = await getAction(savedId.current);
+        if (fresh) setAction(fresh);
+      } catch (e) {
+        setError((e as Error).message);
+        setSaveState('failed');
+      }
+    });
+    return queue.current;
+  }, [me, t]);
+
+  // Save a moment after each change.
+  useEffect(() => {
+    if (!form || !trip) return;
+    latest.current = { form, trip };
+    if (JSON.stringify(form) === savedJson.current) return;
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      timer.current = null;
+      saveNow();
+    }, SAVE_DELAY);
+  }, [form, trip, saveNow]);
+
+  // Leaving the page saves what is still waiting.
+  useEffect(
+    () => () => {
+      if (timer.current) {
+        clearTimeout(timer.current);
+        saveNow();
+      }
+    },
+    [saveNow],
   );
 
   if (!form || !trip) {
@@ -148,51 +268,32 @@ export default function ActionScreen() {
   };
   const foreign = form.currency.toUpperCase() !== trip.currency;
 
-  async function save() {
-    if (!form || !trip) return;
-    setError(null);
-    if (!form.name.trim()) return setError(t('action.nameRequired'));
-    const price = form.price.trim() === '' ? null : parseAmount(form.price);
-    if (form.price.trim() !== '' && price === null) return setError(t('action.invalidPrice'));
-    const rate = foreign ? Number(form.rate.replace(',', '.')) : 1;
-    if (!(rate > 0)) return setError(t('action.invalidRate'));
-
-    const input: ActionInput = {
-      trip_id: trip.id,
-      type_key: form.typeKey,
-      name: form.name.trim(),
-      company: form.company.trim() || null,
-      reservation: form.reservation.trim() || null,
-      note: form.note.trim() || null,
-      price,
-      currency: form.currency.trim().toUpperCase() || trip.currency,
-      rate_to_trip: rate,
-      start_name: form.startName.trim() || null,
-      start_at: joinDateTime(form.startDate, form.startTime),
-      start_lat: form.startCoords?.lat ?? null,
-      start_lng: form.startCoords?.lng ?? null,
-      end_name: form.endName.trim() || null,
-      end_at: joinDateTime(form.endDate, form.endTime),
-      end_lat: form.endCoords?.lat ?? null,
-      end_lng: form.endCoords?.lng ?? null,
-      private: form.private,
-    };
-    setBusy(true);
+  // How the price is split, in words.
+  const sharers = members.filter((m) => form.participantIds.includes(m.user_id));
+  const cents = form.price.trim() === '' ? null : parseAmount(form.price);
+  const money = (n: number) => {
     try {
-      if (isNew) {
-        await createAction(input, me, form.participantIds);
-      } else if (action) {
-        await updateAction(action.id, input, action.participantIds, form.participantIds);
-      }
-      backToTrip(trip.id);
-    } catch (e) {
-      setError((e as Error).message);
+      return formatMoney(n, form.currency.toUpperCase());
+    } catch {
+      return formatMoney(n, trip.currency); // While the currency is being typed.
     }
-    setBusy(false);
-  }
+  };
+  const splitSummary =
+    sharers.length === 0
+      ? t('action.splitNobody')
+      : cents === null || cents === 0
+        ? t('action.splitNoPrice', { count: sharers.length })
+        : t('action.splitSummary', {
+            count: sharers.length,
+            total: money(cents),
+            each: money(Math.round(cents / sharers.length)),
+          });
 
   async function remove() {
     if (!action) return;
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    deleted.current = true;
     setBusy(true);
     try {
       await deleteAction(action.id);
@@ -200,6 +301,7 @@ export default function ActionScreen() {
     } catch (e) {
       const message = (e as Error).message;
       setError(message === 'not_allowed' ? t('action.onlyOwnerDeletes') : message);
+      deleted.current = false;
     }
     setBusy(false);
   }
@@ -209,6 +311,12 @@ export default function ActionScreen() {
       <Stack.Screen
         options={{
           title: t(isNew ? 'action.newTitle' : 'action.editTitle'),
+          headerRight: () =>
+            saveState === 'idle' ? null : (
+              <ThemedText type="small" style={styles.saveState}>
+                {t(`action.${saveState}`)}
+              </ThemedText>
+            ),
           headerLeft: router.canGoBack()
             ? undefined
             : () => (
@@ -219,13 +327,6 @@ export default function ActionScreen() {
               ),
         }}
       />
-      <ThemedText type="small" themeColor="textSecondary">
-        {trip.name}
-      </ThemedText>
-
-      <ThemedText type="smallBold" style={cardStyles.section}>
-        {t('action.type')}
-      </ThemedText>
       <TypePicker value={form.typeKey} onChange={(key) => set('typeKey', key)} />
 
       <TextField
@@ -234,51 +335,57 @@ export default function ActionScreen() {
         value={form.name}
         onChangeText={(v) => set('name', v)}
       />
-      <View style={styles.row}>
-        <View style={styles.grow}>
-          <TextField
-            label={t('action.price')}
-            placeholder={t('action.pricePlaceholder')}
-            value={form.price}
-            onChangeText={(v) => set('price', v)}
-            keyboardType="decimal-pad"
-          />
-        </View>
-        <View style={styles.narrow}>
-          <TextField
-            label={t('action.currency')}
-            value={form.currency}
-            onChangeText={(v) => set('currency', v.toUpperCase())}
-            autoCapitalize="characters"
-            maxLength={3}
-          />
-        </View>
-      </View>
-      {foreign && (
-        <RateField
-          from={form.currency.toUpperCase()}
-          to={trip.currency}
-          startDate={form.startDate}
-          value={form.rate}
-          onChange={(v) => set('rate', v)}
-          manual={action !== null && action.rate_to_trip !== 1}
-        />
-      )}
 
       <ThemedText type="smallBold" style={cardStyles.section}>
-        {t('action.participants')}
+        {t('action.expense')}
       </ThemedText>
-      <MemberPicker
-        members={members}
-        isSelected={(u) => form.participantIds.includes(u)}
-        onPress={toggleParticipant}
-        multiple
-      />
-      <ToggleRow
-        label={t('action.private')}
-        value={form.private}
-        onValueChange={(v) => set('private', v)}
-      />
+      {/* Side by side on a wide screen; the split goes below on a phone. */}
+      <View style={styles.expense}>
+        <View style={styles.cost}>
+          <View style={styles.row}>
+            <View style={styles.price}>
+              <TextField
+                label={t('action.price')}
+                placeholder={t('action.pricePlaceholder')}
+                value={form.price}
+                onChangeText={(v) => set('price', v)}
+                keyboardType="decimal-pad"
+              />
+            </View>
+            <View style={styles.narrow}>
+              <TextField
+                label={t('action.currency')}
+                value={form.currency}
+                onChangeText={(v) => set('currency', v.toUpperCase())}
+                autoCapitalize="characters"
+                maxLength={3}
+              />
+            </View>
+          </View>
+          {foreign && (
+            <RateField
+              from={form.currency.toUpperCase()}
+              to={trip.currency}
+              startDate={form.startDate}
+              value={form.rate}
+              onChange={(v) => set('rate', v)}
+              manual={action !== null && action.rate_to_trip !== 1}
+            />
+          )}
+        </View>
+        <View style={styles.split}>
+          <FieldLabel label={t('action.participants')} />
+          <MemberPicker
+            members={members}
+            isSelected={(u) => form.participantIds.includes(u)}
+            onPress={toggleParticipant}
+            multiple
+          />
+          <ThemedText type="small" themeColor="textSecondary">
+            {splitSummary}
+          </ThemedText>
+        </View>
+      </View>
 
       <ThemedText type="smallBold" style={cardStyles.section}>
         {t('action.departure')}
@@ -340,6 +447,9 @@ export default function ActionScreen() {
         </View>
       </View>
 
+      <ThemedText type="smallBold" style={cardStyles.section}>
+        {t('action.additionalInfo')}
+      </ThemedText>
       <TextField
         label={t('action.company')}
         value={form.company}
@@ -359,21 +469,6 @@ export default function ActionScreen() {
       />
 
       <ErrorText message={error} />
-      <View style={styles.actions}>
-        <View style={styles.grow}>
-          <Button title={t('action.save')} onPress={save} busy={busy} />
-        </View>
-        {action && action.owner_id === me ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={remove}
-            disabled={busy}
-            hitSlop={8}
-            style={styles.deleteLink}>
-            <ThemedText style={styles.deleteText}>{t('action.delete')}</ThemedText>
-          </Pressable>
-        ) : null}
-      </View>
 
       {action ? (
         <Payments action={action} members={members} me={me} nameOf={nameOf} onChange={load} />
@@ -382,6 +477,18 @@ export default function ActionScreen() {
           {t('action.saveFirst')}
         </ThemedText>
       )}
+
+      {action && action.owner_id === me ? (
+        <View style={styles.delete}>
+          <Button
+            title={t('action.delete')}
+            onPress={remove}
+            busy={busy}
+            variant="danger"
+            icon={{ ios: 'trash', android: 'delete', web: 'delete' }}
+          />
+        </View>
+      ) : null}
     </Screen>
   );
 }
@@ -490,13 +597,9 @@ function Payments({
       <ThemedText type="smallBold" style={styles.subsection}>
         {t('action.addPayment')}
       </ThemedText>
-      <ThemedText type="small" themeColor="textSecondary">
-        {t('action.paidBy')}
-      </ThemedText>
+      <FieldLabel label={t('action.paidBy')} />
       <MemberPicker members={members} isSelected={(u) => u === payer} onPress={setPayer} />
-      <ThemedText type="small" themeColor="textSecondary">
-        {t('action.method')}
-      </ThemedText>
+      <FieldLabel label={t('action.method')} />
       <ChipRow>
         {PAYMENT_METHODS.map((key) => (
           <Chip
@@ -529,11 +632,16 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: Spacing.two },
   grow: { flex: 1 },
   narrow: { width: 90 },
+  price: { width: 160 },
+  expense: { flexDirection: 'row', flexWrap: 'wrap', columnGap: Spacing.four, rowGap: Spacing.two },
+  // Price (160) + gap + currency (90).
+  cost: { width: 160 + Spacing.two + 90, gap: Spacing.two },
+  // Wide enough for three avatars; below that it moves under the price.
+  split: { flexGrow: 1, flexBasis: 280, gap: Spacing.two },
+  saveState: { color: Palette.navbarText, paddingHorizontal: Spacing.two },
   note: { minHeight: 80, textAlignVertical: 'top' },
   subsection: { marginTop: Spacing.two },
-  actions: { flexDirection: 'row', alignItems: 'center', gap: Spacing.four },
-  deleteLink: { paddingVertical: Spacing.two },
-  deleteText: { color: Palette.danger, fontFamily: FontFamily.bold },
+  delete: { marginTop: Spacing.five },
   paymentsCard: {
     borderRadius: 4,
     padding: Spacing.three,

@@ -61,17 +61,19 @@ export function PlaceField({
 
   return (
     <View>
-      <View style={styles.labelRow}>
-        <View style={styles.grow}>
-          <TextField label={label} value={name} onChangeText={type} />
-        </View>
-      </View>
-      <View style={styles.status}>
-        {loading ? <ActivityIndicator size="small" /> : null}
-        <ThemedText type="small" themeColor="textSecondary">
-          {coords ? `📍 ${t('place.onMap')}` : name ? t('place.notOnMap') : ''}
-        </ThemedText>
-      </View>
+      <TextField
+        label={label}
+        value={name}
+        onChangeText={type}
+        labelExtra={
+          <View style={styles.status}>
+            <ThemedText type="small" themeColor="textSecondary">
+              {coords ? `📍 ${t('place.onMap')}` : name ? t('place.notOnMap') : ''}
+            </ThemedText>
+            {loading ? <ActivityIndicator size="small" /> : null}
+          </View>
+        }
+      />
       {query !== null && results.length > 0 ? (
         <View style={styles.list}>
           {results.map((p) => (
@@ -90,9 +92,7 @@ export function PlaceField({
 }
 
 const styles = StyleSheet.create({
-  labelRow: { flexDirection: 'row' },
-  grow: { flex: 1 },
-  status: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one, minHeight: 20 },
+  status: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
   list: {
     backgroundColor: '#ffffff',
     borderWidth: 1,
