@@ -274,6 +274,9 @@ export default function ActionScreen() {
   // How the price is split, in words.
   const sharers = members.filter((m) => form.participantIds.includes(m.user_id));
   const cents = form.price.trim() === '' ? null : parseAmount(form.price);
+  // Payments only make sense once there is a price, but stay visible while
+  // some exist, so they can still be removed.
+  const showPayments = (cents ?? 0) > 0 || (action?.payments.length ?? 0) > 0;
   const money = (n: number) => {
     try {
       return formatMoney(n, form.currency.toUpperCase());
@@ -476,25 +479,27 @@ export default function ActionScreen() {
             </View>
           </View>
         </View>
-        <View style={styles.paymentsPart}>
-          <ThemedText type="smallBold" style={styles.cardTitle}>
-            {t('action.payments')}
-          </ThemedText>
-          {action ? (
-            <Payments
-              action={action}
-              tripCurrency={trip.currency}
-              members={members}
-              me={me}
-              nameOf={nameOf}
-              onChange={load}
-            />
-          ) : (
-            <ThemedText type="small" themeColor="textSecondary">
-              {t('action.saveFirst')}
+        {showPayments && (
+          <View style={styles.paymentsPart}>
+            <ThemedText type="smallBold" style={styles.cardTitle}>
+              {t('action.payments')}
             </ThemedText>
-          )}
-        </View>
+            {action ? (
+              <Payments
+                action={action}
+                tripCurrency={trip.currency}
+                members={members}
+                me={me}
+                nameOf={nameOf}
+                onChange={load}
+              />
+            ) : (
+              <ThemedText type="small" themeColor="textSecondary">
+                {t('action.saveFirst')}
+              </ThemedText>
+            )}
+          </View>
+        )}
       </ThemedView>
 
       {action && action.owner_id === me ? (
