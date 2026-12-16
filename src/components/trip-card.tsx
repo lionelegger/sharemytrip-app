@@ -21,7 +21,7 @@ function tripDates(start: string | null, end: string | null, language: string): 
 }
 
 /**
- * A trip as the original home page showed it: a blue header with the name and
+ * A trip as the original home page showed it: a header in the trip's colour with the name and
  * dates, the other travellers' avatars, and a button to plan the trip.
  */
 export function TripCard({ trip, me }: { trip: TripWithMembers; me: string | undefined }) {
@@ -35,7 +35,11 @@ export function TripCard({ trip, me }: { trip: TripWithMembers; me: string | und
     <View style={styles.card}>
       <View>
         <Link href={href} asChild>
-          <Pressable style={styles.header}>
+          <Pressable
+            style={StyleSheet.flatten([
+              styles.header,
+              { backgroundColor: trip.color ?? Palette.primary },
+            ])}>
             <ThemedText style={styles.name}>{trip.name}</ThemedText>
             {dates ? <ThemedText style={styles.dates}>{dates}</ThemedText> : null}
           </Pressable>

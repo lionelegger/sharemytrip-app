@@ -7,6 +7,8 @@ export type Trip = {
   currency: string;
   date_start: string | null;
   date_end: string | null;
+  /** The card's colour (#rrggbb); missing before the trip_color migration. */
+  color?: string;
 };
 
 export type Member = {
@@ -35,7 +37,9 @@ function toMember(r: MemberRow): Member {
   };
 }
 
-const TRIP_COLUMNS = 'id, name, owner_id, currency, date_start, date_end';
+// '*' rather than a list, so the app keeps working whether or not a newer
+// column (like color) has been added yet.
+const TRIP_COLUMNS = '*';
 
 function check<T>(result: { data: T | null; error: { message: string } | null }): T {
   if (result.error) throw new Error(result.error.message);
@@ -59,11 +63,21 @@ export async function createTrip(input: {
   name: string;
   currency: string;
   ownerId: string;
+  dateStart?: string | null;
+  dateEnd?: string | null;
+  color?: string;
 }): Promise<Trip> {
   return check(
     await supabase
       .from('trips')
-      .insert({ name: input.name, currency: input.currency, owner_id: input.ownerId })
+      .insert({
+        name: input.name,
+        currency: input.currency,
+        owner_id: input.ownerId,
+        date_start: input.dateStart ?? null,
+        date_end: input.dateEnd ?? null,
+        ...(input.color ? { color: input.color } : {}),
+      })
       .select(TRIP_COLUMNS)
       .single(),
   );
@@ -88,7 +102,7 @@ export async function addMemberByEmail(tripId: string, email: string): Promise<b
   );
 }
 
-export type TripChanges = Pick<Trip, 'name' | 'currency' | 'date_start' | 'date_end'>;
+export type TripChanges = Pick<Trip, 'name' | 'currency' | 'date_start' | 'date_end' | 'color'>;
 
 /** Only the trip's owner may change it (row-level security). */
 export async function updateTrip(id: string, changes: TripChanges): Promise<void> {

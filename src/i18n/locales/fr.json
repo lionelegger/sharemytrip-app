@@ -179,7 +179,9 @@
     "dangerZone": "Supprimer ce voyage",
     "delete": "Supprimer le voyage",
     "deleteTitle": "Supprimer « {{name}} » ?",
-    "deleteMessage": "Tous ses événements, paiements et remboursements seront supprimés pour tous les voyageurs. C'est définitif."
+    "deleteMessage": "Tous ses événements, paiements et remboursements seront supprimés pour tous les voyageurs. C'est définitif.",
+    "color": "Couleur",
+    "colorNumber": "Couleur {{number}}"
   },
   "invite": {
     "title": "Invitation",

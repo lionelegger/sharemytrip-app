@@ -179,7 +179,9 @@
     "dangerZone": "Delete this trip",
     "delete": "Delete trip",
     "deleteTitle": "Delete “{{name}}”?",
-    "deleteMessage": "All its events, payments and refunds will be deleted for every traveller. This cannot be undone."
+    "deleteMessage": "All its events, payments and refunds will be deleted for every traveller. This cannot be undone.",
+    "color": "Colour",
+    "colorNumber": "Colour {{number}}"
   },
   "invite": {
     "title": "Invitation",

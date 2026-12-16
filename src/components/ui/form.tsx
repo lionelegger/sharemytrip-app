@@ -196,6 +196,7 @@ const styles = StyleSheet.create({
   button: {
     borderRadius: Spacing.one,
     paddingVertical: Spacing.two + 4,
+    paddingHorizontal: Spacing.three,
     alignItems: 'center',
   },
   buttonContent: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
