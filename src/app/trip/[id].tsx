@@ -32,6 +32,7 @@ export default function TripScreen() {
   const [trip, setTrip] = useState<Trip | null>(null);
   const [actions, setActions] = useState<ActionRecord[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const insets = useSafeAreaInsets();
   const [legendHeight, setLegendHeight] = useState(0);
   const [filter, setFilter] = useEventFilter();
 
@@ -74,6 +75,9 @@ export default function TripScreen() {
   const available = width - 2 * Spacing.four;
   const columns = Math.max(1, Math.floor((available + DAY_GAP) / (DAY_WIDTH + DAY_GAP)));
   const columnWidth = columns === 1 ? available : DAY_WIDTH;
+  // On a wide screen the colour key stays pinned to the bottom; on a phone it
+  // waits at the end of the plan, to leave the screen to the days.
+  const pinLegend = width >= 768 && actions.length > 0;
 
   return (
     <View style={styles.screen}>
@@ -107,6 +111,8 @@ export default function TripScreen() {
           ))}
         </View>
         <ErrorText message={error} />
+        {/* The colour key, at the end of the plan rather than always on screen. */}
+        {actions.length > 0 && !pinLegend && <StatusLegend />}
         {/* Room so the floating button never hides the end of the plan. */}
         <View style={styles.fabSpace} />
       </Screen>
@@ -114,16 +120,19 @@ export default function TripScreen() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('action.addEvent')}
-          style={StyleSheet.flatten([styles.fab, { bottom: legendHeight + Spacing.three }])}>
+          style={StyleSheet.flatten([
+            styles.fab,
+            { bottom: (pinLegend ? legendHeight : insets.bottom) + Spacing.three },
+          ])}>
           <View style={styles.fabCircle}>
             <ThemedText style={styles.fabPlus}>+</ThemedText>
           </View>
           <ThemedText style={styles.fabLabel}>{t('action.addEvent')}</ThemedText>
         </Pressable>
       </Link>
-      {actions.length > 0 && (
+      {pinLegend && (
         <View onLayout={(e) => setLegendHeight(e.nativeEvent.layout.height)}>
-          <StatusLegend />
+          <StatusLegend pinned />
         </View>
       )}
     </View>
@@ -139,12 +148,11 @@ function dayTitle(date: string, language: string): string {
   });
 }
 
-/** The colour key, pinned to the bottom of the screen under the scrolling plan. */
-function StatusLegend() {
+/** The colour key: what each payment status colour means. */
+function StatusLegend({ pinned = false }: { pinned?: boolean }) {
   const { t } = useTranslation();
-  const insets = useSafeAreaInsets();
   return (
-    <View style={[styles.legend, { paddingBottom: Spacing.two + insets.bottom }]}>
+    <View style={pinned ? styles.legendPinned : styles.legend}>
       {(Object.keys(STATUS_COLORS) as (keyof typeof STATUS_COLORS)[]).map((status) => (
         <View key={status} style={styles.legendItem}>
           <View style={[styles.legendPill, { backgroundColor: STATUS_COLORS[status] }]} />
@@ -178,7 +186,20 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     columnGap: Spacing.three,
     rowGap: Spacing.one,
-    paddingTop: Spacing.two,
+    marginTop: Spacing.four,
+    paddingVertical: Spacing.two,
+    paddingHorizontal: Spacing.three,
+    backgroundColor: '#ffffff',
+    borderRadius: 4,
+  },
+  // A white strip across the bottom of a wide screen.
+  legendPinned: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    columnGap: Spacing.three,
+    rowGap: Spacing.one,
+    paddingVertical: Spacing.two,
     paddingHorizontal: Spacing.three,
     backgroundColor: '#ffffff',
     borderTopWidth: 1,
