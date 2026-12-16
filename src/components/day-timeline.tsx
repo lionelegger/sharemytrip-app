@@ -225,17 +225,15 @@ export function DayTimeline({
       })}
       {entries.map((e, i) =>
         e.startsToday ? (
-          <Link
-            key={`icon${i}`}
-            href={{ pathname: '/action/[id]', params: { id: e.item.id } }}
-            asChild>
-            <Pressable
-              accessibilityRole="link"
-              accessibilityLabel={e.item.name}
-              style={StyleSheet.flatten([styles.icon, { top: iconTops.get(String(i)) }])}>
-              <TypeIcon typeKey={e.item.type_key} color={fillOf(e.item)} size={ICON} />
-            </Pressable>
-          </Link>
+          // Positioned by a plain wrapper: on iOS a Link may wrap its child,
+          // so absolute styles on the Pressable itself can send it off-screen.
+          <View key={`icon${i}`} style={[styles.icon, { top: iconTops.get(String(i)) }]}>
+            <Link href={{ pathname: '/action/[id]', params: { id: e.item.id } }} asChild>
+              <Pressable accessibilityRole="link" accessibilityLabel={e.item.name}>
+                <TypeIcon typeKey={e.item.type_key} color={fillOf(e.item)} size={ICON} />
+              </Pressable>
+            </Link>
+          </View>
         ) : null,
       )}
       {left.map((l) => {
@@ -279,7 +277,7 @@ const styles = StyleSheet.create({
     borderRadius: DOT / 2,
     backgroundColor: '#ffffff',
   },
-  icon: { position: 'absolute', left: LINE_X - ICON / 2 },
+  icon: { position: 'absolute', left: LINE_X - ICON / 2, width: ICON, height: ICON },
   left: { position: 'absolute', left: 0, justifyContent: 'center', alignItems: 'flex-end' },
   right: { position: 'absolute', justifyContent: 'center' },
   time: { color: '#333333', fontSize: 16, lineHeight: TIME_H },

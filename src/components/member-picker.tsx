@@ -10,7 +10,8 @@ const RING = 3;
 
 /**
  * Travellers as avatars with their name, to pick who shares an event or who
- * paid. A chosen traveller gets a blue ring and a blue name; the others fade.
+ * paid. A chosen traveller gets a blue rounded square on white, as on the
+ * account page's avatar choice, and a blue name; the others fade.
  */
 export function MemberPicker({
   members,
@@ -55,13 +56,18 @@ export function MemberPicker({
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.three },
-  member: { width: SIZE + 2 * RING + Spacing.three, alignItems: 'center', gap: Spacing.one },
+  member: {
+    width: SIZE + 2 * (RING + Spacing.one) + Spacing.two,
+    alignItems: 'center',
+    gap: Spacing.one,
+  },
   ring: {
-    borderRadius: (SIZE + 2 * RING) / 2,
+    padding: Spacing.one,
+    borderRadius: 12,
     borderWidth: RING,
     borderColor: 'transparent',
   },
-  ringOn: { borderColor: Palette.primary },
+  ringOn: { borderColor: Palette.primary, backgroundColor: '#ffffff' },
   faded: { opacity: 0.35 },
   name: { color: Palette.darkgrey, textAlign: 'center' },
   nameOn: { color: Palette.primary, fontFamily: FontFamily.bold, textAlign: 'center' },
