@@ -1,11 +1,11 @@
 import { Link, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { STATUS_COLORS } from '@/components/budget-view';
-import { PlanAction } from '@/components/plan-action';
+import { DayTimeline, ICON } from '@/components/day-timeline';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { TripNav } from '@/components/trip-nav';
@@ -13,19 +13,25 @@ import { ErrorText } from '@/components/ui/form';
 import { FontFamily, Palette, Spacing } from '@/constants/theme';
 import { paymentStatus } from '@/domain/budget';
 import { pickerDate } from '@/domain/dates';
-import { groupByDay } from '@/domain/plan';
+import { timelineDays } from '@/domain/timeline';
 import { listActions, toBudgetActions, type ActionRecord } from '@/lib/actions';
 import { useAuth } from '@/lib/auth';
 import { getTrip, type Trip } from '@/lib/trips';
+
+/** Width of one day on a wide screen, and the space between days. */
+const DAY_WIDTH = 380;
+const DAY_GAP = Spacing.four;
 
 /** The trip's Plan tab: its events by day, as in the original app. */
 export default function TripScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, i18n } = useTranslation();
+  const { width } = useWindowDimensions();
   const { session } = useAuth();
   const [trip, setTrip] = useState<Trip | null>(null);
   const [actions, setActions] = useState<ActionRecord[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [legendHeight, setLegendHeight] = useState(0);
 
   const load = useCallback(async () => {
     try {
@@ -58,6 +64,12 @@ export default function TripScreen() {
   const isOwner = trip.owner_id === session?.user.id;
   const budgetActions = toBudgetActions(actions);
   const statusOf = new Map(actions.map((a, i) => [a.id, paymentStatus(budgetActions[i])]));
+  const colorOf = (a: ActionRecord) => STATUS_COLORS[statusOf.get(a.id)!];
+  // A phone shows one day across the whole width; a wider screen puts days
+  // side by side, as many as fit.
+  const available = width - 2 * Spacing.four;
+  const columns = Math.max(1, Math.floor((available + DAY_GAP) / (DAY_WIDTH + DAY_GAP)));
+  const columnWidth = columns === 1 ? available : DAY_WIDTH;
 
   return (
     <View style={styles.screen}>
@@ -67,30 +79,45 @@ export default function TripScreen() {
           headerRight: () => <TripNav tripId={trip.id} active="plan" settings={isOwner} />,
         }}
       />
-      <Screen inTabs={false}>
+      <Screen inTabs={false} wide>
         {actions.length === 0 && (
           <ThemedText themeColor="textSecondary">{t('trips.noActions')}</ThemedText>
         )}
-        {groupByDay(actions).map((day) => (
-          <View key={day.date ?? 'undated'}>
-            <ThemedText style={styles.day}>
-              {day.date ? dayTitle(day.date, i18n.language) : t('trips.beforeAfter')}
-            </ThemedText>
-            <View style={styles.dayActions}>
-              {day.items.map((a) => (
-                <PlanAction key={a.id} action={a} color={STATUS_COLORS[statusOf.get(a.id)!]} />
-              ))}
+        <View style={styles.days}>
+          {timelineDays(actions).map((day) => (
+            <View key={day.date ?? 'undated'} style={{ width: columnWidth }}>
+              <ThemedText style={styles.day}>
+                {day.date ? dayTitle(day.date, i18n.language) : t('trips.beforeAfter')}
+              </ThemedText>
+              <DayTimeline
+                entries={day.entries}
+                width={columnWidth}
+                colorOf={colorOf}
+                undated={day.date === null}
+              />
             </View>
-          </View>
-        ))}
-        <Link href={{ pathname: '/action/[id]', params: { id: 'new', tripId: trip.id } }} asChild>
-          <Pressable accessibilityRole="button" style={styles.addEvent}>
-            <ThemedText style={styles.addEventText}>+ {t('action.addEvent')}</ThemedText>
-          </Pressable>
-        </Link>
+          ))}
+        </View>
         <ErrorText message={error} />
+        {/* Room so the floating button never hides the end of the plan. */}
+        <View style={styles.fabSpace} />
       </Screen>
-      {actions.length > 0 && <StatusLegend />}
+      <Link href={{ pathname: '/action/[id]', params: { id: 'new', tripId: trip.id } }} asChild>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('action.addEvent')}
+          style={StyleSheet.flatten([styles.fab, { bottom: legendHeight + Spacing.three }])}>
+          <View style={styles.fabCircle}>
+            <ThemedText style={styles.fabPlus}>+</ThemedText>
+          </View>
+          <ThemedText style={styles.fabLabel}>{t('action.addEvent')}</ThemedText>
+        </Pressable>
+      </Link>
+      {actions.length > 0 && (
+        <View onLayout={(e) => setLegendHeight(e.nativeEvent.layout.height)}>
+          <StatusLegend />
+        </View>
+      )}
     </View>
   );
 }
@@ -124,22 +151,18 @@ function StatusLegend() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  // A band across the whole page width, cancelling the Screen's side padding.
   day: {
-    marginHorizontal: -Spacing.four,
-    marginTop: Spacing.three,
-    paddingVertical: Spacing.one,
-    backgroundColor: '#dddddd',
-    color: Palette.darkgrey,
-    fontSize: 18,
-    lineHeight: 24,
-    textAlign: 'center',
+    color: '#333333',
+    fontFamily: FontFamily.bold,
+    fontSize: 26,
+    lineHeight: 32,
   },
-  dayActions: {
+  days: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'center',
-    columnGap: Spacing.three,
+    columnGap: DAY_GAP,
+    rowGap: Spacing.four,
   },
   legend: {
     flexDirection: 'row',
@@ -155,24 +178,36 @@ const styles = StyleSheet.create({
   },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
   legendPill: { width: 22, height: 12, borderRadius: 6 },
-  addEvent: {
-    alignSelf: 'center',
-    marginTop: Spacing.four,
-    backgroundColor: '#ffffff',
-    borderWidth: 1,
-    borderColor: '#cccccc',
-    borderRadius: 6,
-    paddingVertical: Spacing.three,
-    paddingHorizontal: Spacing.five,
-    shadowColor: '#000000',
-    shadowOpacity: 0.08,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 2 },
+  // Add an event: a round button the size of an event icon, floating at the
+  // bottom left above the legend, its label on the right.
+  fab: {
+    position: 'absolute',
+    left: Spacing.four,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
   },
-  addEventText: {
+  fabCircle: {
+    width: ICON,
+    height: ICON,
+    borderRadius: ICON / 2,
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    borderColor: Palette.primary,
+    backgroundColor: '#ffffff',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  fabPlus: { color: Palette.primary, fontFamily: FontFamily.bold, fontSize: 32, lineHeight: 36 },
+  fabLabel: {
     color: Palette.primary,
     fontFamily: FontFamily.bold,
-    fontSize: 22,
-    lineHeight: 28,
+    fontSize: 20,
+    lineHeight: 26,
+    // Keeps the label readable over the plan scrolling behind it.
+    backgroundColor: 'rgba(238, 238, 238, 0.9)',
+    borderRadius: 4,
+    paddingHorizontal: Spacing.one,
   },
+  fabSpace: { height: ICON + Spacing.four },
 });

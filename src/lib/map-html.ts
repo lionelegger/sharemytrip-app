@@ -36,7 +36,7 @@ export function mapHtml(items: MapItem[], labels: MapLabels): string {
   @font-face { font-family: 'map-icons'; src: url(data:font/ttf;base64,${MAP_ICONS_FONT_BASE64}) format('truetype'); }
   html, body, #map { height: 100%; margin: 0; background: #eeeeee; }
   body { font-family: '${FontFamily.light}', 'Open Sans Condensed', Arial, sans-serif; }
-  .ico { width: 36px; height: 36px; border-radius: 6px; display: flex; align-items: center;
+  .ico { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center;
     justify-content: center; color: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
   .ico .glyph { font-family: 'map-icons'; font-size: 22px; line-height: 1; }
   .ico .letter { font-family: Arial, sans-serif; font-weight: bold; font-size: 22px; line-height: 1; }

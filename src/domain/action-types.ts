@@ -39,3 +39,8 @@ export const PAYMENT_METHODS = ['cash', 'credit_card', 'bank_transfer', 'atm', '
 export function typeGlyph(key: string): string {
   return ACTION_TYPES.find((t) => t.key === key)?.glyph ?? '?';
 }
+
+/** The category of a type ('other' for an unknown one). */
+export function typeCategory(key: string): Category {
+  return ACTION_TYPES.find((t) => t.key === key)?.category ?? 'other';
+}
