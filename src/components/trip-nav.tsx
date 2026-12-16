@@ -1,4 +1,5 @@
 import { Link } from 'expo-router';
+import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
@@ -63,6 +64,22 @@ export function TripNav({
       )}
     </View>
   );
+}
+
+/**
+ * Header options that show the nav on the right. On iOS 26 the header puts
+ * right items on a light "glass" bubble, where the grey of the unselected
+ * pills almost vanishes; the pills ask for no bubble, so they sit on the dark
+ * bar as designed.
+ */
+export function tripNavHeader(nav: ReactElement) {
+  return Platform.OS === 'ios'
+    ? {
+        unstable_headerRightItems: () => [
+          { type: 'custom' as const, element: nav, hidesSharedBackground: true },
+        ],
+      }
+    : { headerRight: () => nav };
 }
 
 const pill = {

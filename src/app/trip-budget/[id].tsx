@@ -8,7 +8,7 @@ import { BudgetView } from '@/components/budget-view';
 import { EventFilterChips, filterEvents, useEventFilter } from '@/components/event-filter';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
-import { TripNav } from '@/components/trip-nav';
+import { TripNav, tripNavHeader } from '@/components/trip-nav';
 import { ErrorText } from '@/components/ui/form';
 import { computeBudget, type Settlement, type Transfer } from '@/domain/budget';
 import {
@@ -91,7 +91,9 @@ export default function TripBudgetScreen() {
       <Stack.Screen
         options={{
           title: trip.name,
-          headerRight: () => <TripNav tripId={trip.id} active="budget" />,
+          ...tripNavHeader(
+            <TripNav tripId={trip.id} active="budget" settings={trip.owner_id === me} />,
+          ),
         }}
       />
       <Screen inTabs={false}>

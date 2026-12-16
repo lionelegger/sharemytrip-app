@@ -9,7 +9,7 @@ import { DayTimeline, ICON } from '@/components/day-timeline';
 import { EventFilterChips, filterEvents, useEventFilter } from '@/components/event-filter';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
-import { TripNav } from '@/components/trip-nav';
+import { TripNav, tripNavHeader } from '@/components/trip-nav';
 import { ErrorText } from '@/components/ui/form';
 import { FontFamily, Palette, Spacing } from '@/constants/theme';
 import { paymentStatus } from '@/domain/budget';
@@ -80,7 +80,7 @@ export default function TripScreen() {
       <Stack.Screen
         options={{
           title: trip.name,
-          headerRight: () => <TripNav tripId={trip.id} active="plan" settings={isOwner} />,
+          ...tripNavHeader(<TripNav tripId={trip.id} active="plan" settings={isOwner} />),
         }}
       />
       <Screen inTabs={false} wide>

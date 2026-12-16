@@ -7,7 +7,7 @@ import { STATUS_COLORS } from '@/components/budget-view';
 import { EventFilterChips, filterEvents, useEventFilter } from '@/components/event-filter';
 import { ThemedText } from '@/components/themed-text';
 import { TripMap } from '@/components/trip-map';
-import { TripNav } from '@/components/trip-nav';
+import { TripNav, tripNavHeader } from '@/components/trip-nav';
 import { ErrorText } from '@/components/ui/form';
 import { Spacing } from '@/constants/theme';
 import { typeGlyph } from '@/domain/action-types';
@@ -85,7 +85,9 @@ export default function TripMapScreen() {
       <Stack.Screen
         options={{
           title: trip.name,
-          headerRight: () => <TripNav tripId={trip.id} active="map" />,
+          ...tripNavHeader(
+            <TripNav tripId={trip.id} active="map" settings={trip.owner_id === me} />,
+          ),
         }}
       />
       {actions.length > 0 ? (
