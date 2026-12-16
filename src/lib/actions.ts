@@ -34,6 +34,8 @@ export type PaymentRecord = {
   user_id: string;
   amount: number;
   method_key: string | null;
+  /** The payment's own currency; null means the event's. */
+  currency: string | null;
   rate_to_trip: number;
   paid_at: string | null;
 };
@@ -45,7 +47,7 @@ const ACTION_COLUMNS = `
   price, currency, rate_to_trip, start_name, start_at, start_lat, start_lng,
   end_name, end_at, end_lat, end_lng,
   action_participants ( user_id ),
-  payments ( id, user_id, amount, method_key, rate_to_trip, paid_at )
+  payments ( id, user_id, amount, method_key, currency, rate_to_trip, paid_at )
 `;
 
 type ActionRow = Omit<ActionRecord, 'participantIds' | 'payments'> & {

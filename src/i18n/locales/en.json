@@ -120,8 +120,8 @@
     "currency": "Currency",
     "rate": "Rate to {{currency}}",
     "rateHint": "1 {{from}} = ? {{to}}",
-    "departure": "Departure",
-    "arrival": "Arrival",
+    "departure": "Start",
+    "arrival": "End",
     "place": "Place",
     "date": "Date",
     "time": "Time",
@@ -145,7 +145,7 @@
     "paidBy": "Paid by",
     "amount": "Amount",
     "method": "Method",
-    "iPaidMyPart": "I paid my part ({{amount}})",
+    "iPaidMyPart": "I paid my share ({{amount}})",
     "remove": "Remove",
     "saveFirst": "Give the event a name to record payments.",
     "myShare": "My share: {{amount}}",
@@ -159,7 +159,9 @@
     "splitSummary_other": "{{total}} split between {{count}}: {{each}} each.",
     "splitNoPrice_one": "Shared by 1 person, no price yet.",
     "splitNoPrice_other": "Shared between {{count}}, no price yet.",
-    "splitNobody": "Nobody shares it yet."
+    "splitNobody": "Nobody shares it yet.",
+    "noPaymentRate": "No exchange rate for {{currency}}: pay in the event’s currency.",
+    "invalidCurrency": "Type a three-letter currency, like EUR."
   },
   "settle": {
     "markDone": "Mark as paid",

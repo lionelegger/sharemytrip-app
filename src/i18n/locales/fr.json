@@ -120,8 +120,8 @@
     "currency": "Devise",
     "rate": "Taux vers {{currency}}",
     "rateHint": "1 {{from}} = ? {{to}}",
-    "departure": "Départ",
-    "arrival": "Arrivée",
+    "departure": "Début",
+    "arrival": "Fin",
     "place": "Lieu",
     "date": "Date",
     "time": "Heure",
@@ -159,7 +159,9 @@
     "splitSummary_other": "{{total}} réparti entre {{count}} : {{each}} chacun.",
     "splitNoPrice_one": "Partagé par 1 personne, pas encore de prix.",
     "splitNoPrice_other": "Partagé entre {{count}}, pas encore de prix.",
-    "splitNobody": "Personne ne le partage encore."
+    "splitNobody": "Personne ne le partage encore.",
+    "noPaymentRate": "Pas de taux de change pour {{currency}} : payez dans la devise de l’événement.",
+    "invalidCurrency": "Saisissez une devise de trois lettres, comme EUR."
   },
   "settle": {
     "markDone": "Marquer comme payé",

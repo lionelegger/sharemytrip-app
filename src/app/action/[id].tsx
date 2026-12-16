@@ -1,7 +1,9 @@
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { SymbolView } from 'expo-symbols';
+import lightSymbol from 'expo-symbols/androidWeights/light';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { cardStyles } from '@/components/budget-view';
 import { HeaderBack } from '@/components/header-back';
@@ -19,6 +21,7 @@ import { PAYMENT_METHODS } from '@/domain/action-types';
 import { splitEvenly } from '@/domain/budget';
 import { amountToInput, joinDateTime, parseAmount, splitDateTime } from '@/domain/money';
 import { formatMoney } from '@/i18n';
+import { fetchRate } from '@/lib/rates';
 import {
   addPayment,
   createAction,
@@ -337,57 +340,6 @@ export default function ActionScreen() {
       />
 
       <ThemedText type="smallBold" style={cardStyles.section}>
-        {t('action.expense')}
-      </ThemedText>
-      {/* Side by side on a wide screen; the split goes below on a phone. */}
-      <View style={styles.expense}>
-        <View style={styles.cost}>
-          <View style={styles.row}>
-            <View style={styles.price}>
-              <TextField
-                label={t('action.price')}
-                placeholder={t('action.pricePlaceholder')}
-                value={form.price}
-                onChangeText={(v) => set('price', v)}
-                keyboardType="decimal-pad"
-              />
-            </View>
-            <View style={styles.narrow}>
-              <TextField
-                label={t('action.currency')}
-                value={form.currency}
-                onChangeText={(v) => set('currency', v.toUpperCase())}
-                autoCapitalize="characters"
-                maxLength={3}
-              />
-            </View>
-          </View>
-          {foreign && (
-            <RateField
-              from={form.currency.toUpperCase()}
-              to={trip.currency}
-              startDate={form.startDate}
-              value={form.rate}
-              onChange={(v) => set('rate', v)}
-              manual={action !== null && action.rate_to_trip !== 1}
-            />
-          )}
-        </View>
-        <View style={styles.split}>
-          <FieldLabel label={t('action.participants')} />
-          <MemberPicker
-            members={members}
-            isSelected={(u) => form.participantIds.includes(u)}
-            onPress={toggleParticipant}
-            multiple
-          />
-          <ThemedText type="small" themeColor="textSecondary">
-            {splitSummary}
-          </ThemedText>
-        </View>
-      </View>
-
-      <ThemedText type="smallBold" style={cardStyles.section}>
         {t('action.departure')}
       </ThemedText>
       <PlaceField
@@ -470,13 +422,80 @@ export default function ActionScreen() {
 
       <ErrorText message={error} />
 
-      {action ? (
-        <Payments action={action} members={members} me={me} nameOf={nameOf} onChange={load} />
-      ) : (
-        <ThemedText type="small" themeColor="textSecondary" style={cardStyles.section}>
-          {t('action.saveFirst')}
-        </ThemedText>
-      )}
+      {/* The money: what the event costs and how it is split (grey, top), then
+          who paid what (white, below). */}
+      <ThemedView type="backgroundElement" style={styles.moneyCard}>
+        <View style={styles.costPart}>
+          <ThemedText type="smallBold" style={styles.cardTitle}>
+            {t('action.expense')}
+          </ThemedText>
+          <View style={styles.columns}>
+            <View style={styles.cost}>
+              <View style={styles.row}>
+                <View style={styles.price}>
+                  <TextField
+                    label={t('action.price')}
+                    placeholder={t('action.pricePlaceholder')}
+                    value={form.price}
+                    onChangeText={(v) => set('price', v)}
+                    keyboardType="decimal-pad"
+                  />
+                </View>
+                <View style={styles.narrow}>
+                  <TextField
+                    label={t('action.currency')}
+                    value={form.currency}
+                    onChangeText={(v) => set('currency', v.toUpperCase())}
+                    autoCapitalize="characters"
+                    maxLength={3}
+                  />
+                </View>
+              </View>
+              {foreign && (
+                <RateField
+                  from={form.currency.toUpperCase()}
+                  to={trip.currency}
+                  startDate={form.startDate}
+                  value={form.rate}
+                  onChange={(v) => set('rate', v)}
+                  manual={action !== null && action.rate_to_trip !== 1}
+                />
+              )}
+            </View>
+            <View style={styles.split}>
+              <FieldLabel label={t('action.participants')} />
+              <MemberPicker
+                members={members}
+                isSelected={(u) => form.participantIds.includes(u)}
+                onPress={toggleParticipant}
+                multiple
+              />
+              <ThemedText type="small" themeColor="textSecondary">
+                {splitSummary}
+              </ThemedText>
+            </View>
+          </View>
+        </View>
+        <View style={styles.paymentsPart}>
+          <ThemedText type="smallBold" style={styles.cardTitle}>
+            {t('action.payments')}
+          </ThemedText>
+          {action ? (
+            <Payments
+              action={action}
+              tripCurrency={trip.currency}
+              members={members}
+              me={me}
+              nameOf={nameOf}
+              onChange={load}
+            />
+          ) : (
+            <ThemedText type="small" themeColor="textSecondary">
+              {t('action.saveFirst')}
+            </ThemedText>
+          )}
+        </View>
+      </ThemedView>
 
       {action && action.owner_id === me ? (
         <View style={styles.delete}>
@@ -495,22 +514,31 @@ export default function ActionScreen() {
 
 function Payments({
   action,
+  tripCurrency,
   members,
   me,
   nameOf,
   onChange,
 }: {
   action: ActionRecord;
+  tripCurrency: string;
   members: Member[];
   me: string;
   nameOf: (id: string) => string;
   onChange: () => void;
 }) {
   const { t } = useTranslation();
-  const currency = action.currency ?? 'EUR';
-  const money = (n: number) => formatMoney(n, currency);
+  const currency = action.currency ?? tripCurrency;
+  const money = (n: number, cur = currency) => {
+    try {
+      return formatMoney(n, cur);
+    } catch {
+      return formatMoney(n, currency);
+    }
+  };
   const [payer, setPayer] = useState(me);
   const [amount, setAmount] = useState('');
+  const [payCurrency, setPayCurrency] = useState(currency);
   const [method, setMethod] = useState<string>('credit_card');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -518,20 +546,36 @@ function Payments({
   // What I still owe on this event, in its own currency.
   const myShare =
     action.price === null ? 0 : (splitEvenly(action.price, action.participantIds).get(me) ?? 0);
-  const myPaid = action.payments.filter((p) => p.user_id === me).reduce((s, p) => s + p.amount, 0);
+  // Payments can be in another currency: count them in the event's.
+  const myPaid = action.payments
+    .filter((p) => p.user_id === me)
+    .reduce((s, p) => s + Math.round((p.amount * p.rate_to_trip) / action.rate_to_trip), 0);
   const myRemaining = myShare - myPaid;
 
-  async function pay(userId: string, cents: number) {
+  /** The rate from a payment's currency to the trip's, or null if none is known. */
+  async function rateFor(cur: string): Promise<number | null> {
+    if (cur === currency) return action.rate_to_trip;
+    if (cur === tripCurrency) return 1;
+    return (await fetchRate(cur, tripCurrency, 'latest'))?.rate ?? null;
+  }
+
+  async function pay(userId: string, cents: number, cur = currency) {
     setBusy(true);
     setError(null);
     try {
+      const rate = await rateFor(cur);
+      if (rate === null) {
+        setError(t('action.noPaymentRate', { currency: cur }));
+        setBusy(false);
+        return;
+      }
       await addPayment({
         actionId: action.id,
         userId,
         amount: cents,
         methodKey: method,
-        currency: action.currency,
-        rateToTrip: action.rate_to_trip,
+        currency: cur,
+        rateToTrip: rate,
       });
       setAmount('');
       onChange();
@@ -544,7 +588,9 @@ function Payments({
   async function addTyped() {
     const cents = parseAmount(amount);
     if (cents === null || cents === 0) return setError(t('action.invalidPrice'));
-    await pay(payer, cents);
+    const cur = payCurrency.trim().toUpperCase();
+    if (!/^[A-Z]{3}$/.test(cur)) return setError(t('action.invalidCurrency'));
+    await pay(payer, cents, cur);
   }
 
   async function remove(id: string) {
@@ -559,46 +605,35 @@ function Payments({
   }
 
   return (
-    <ThemedView type="backgroundElement" style={styles.paymentsCard}>
-      <ThemedText type="smallBold" style={styles.cardTitle}>
-        {t('action.payments')}
-      </ThemedText>
-      <View>
-        {action.payments.length === 0 && (
-          <ThemedText type="small" themeColor="textSecondary">
-            {t('action.noPayments')}
-          </ThemedText>
-        )}
-        {action.payments.map((p) => (
-          <View key={p.id} style={[cardStyles.row, styles.paymentRow]}>
-            <ThemedText style={styles.grow}>
-              {nameOf(p.user_id)}
-              {p.method_key ? ` · ${t(`methods.${p.method_key}`)}` : ''}
-            </ThemedText>
-            <ThemedText type="small">{money(p.amount)}</ThemedText>
-            <Chip label={t('action.remove')} selected={false} onPress={() => remove(p.id)} />
+    <>
+      {/* Two columns on a wide screen, as in Expense; one under the other on a phone. */}
+      <View style={styles.columns}>
+        <View style={styles.cost}>
+          <View style={styles.payRow}>
+            <View style={styles.price}>
+              <TextField
+                label={t('action.amount')}
+                value={amount}
+                onChangeText={setAmount}
+                keyboardType="decimal-pad"
+              />
+            </View>
+            <View style={styles.narrow}>
+              <TextField
+                label={t('action.currency')}
+                value={payCurrency}
+                onChangeText={(v) => setPayCurrency(v.toUpperCase())}
+                autoCapitalize="characters"
+                maxLength={3}
+              />
+            </View>
           </View>
-        ))}
+        </View>
+        <View style={styles.split}>
+          <FieldLabel label={t('action.paidBy')} />
+          <MemberPicker members={members} isSelected={(u) => u === payer} onPress={setPayer} />
+        </View>
       </View>
-
-      {myShare > 0 && (
-        <ThemedText type="small" themeColor="textSecondary">
-          {t('action.myShare', { amount: money(myShare) })}
-        </ThemedText>
-      )}
-      {myRemaining > 0 && (
-        <Button
-          title={t('action.iPaidMyPart', { amount: money(myRemaining) })}
-          onPress={() => pay(me, myRemaining)}
-          busy={busy}
-        />
-      )}
-
-      <ThemedText type="smallBold" style={styles.subsection}>
-        {t('action.addPayment')}
-      </ThemedText>
-      <FieldLabel label={t('action.paidBy')} />
-      <MemberPicker members={members} isSelected={(u) => u === payer} onPress={setPayer} />
       <FieldLabel label={t('action.method')} />
       <ChipRow>
         {PAYMENT_METHODS.map((key) => (
@@ -610,15 +645,60 @@ function Payments({
           />
         ))}
       </ChipRow>
-      <TextField
-        label={`${t('action.amount')} (${currency})`}
-        value={amount}
-        onChangeText={setAmount}
-        keyboardType="decimal-pad"
-      />
       <ErrorText message={error} />
-      <Button title={t('action.addPayment')} onPress={addTyped} busy={busy} variant="secondary" />
-    </ThemedView>
+      {/* The form's own button, then the shortcut for your remaining share. */}
+      <View style={styles.payButtons}>
+        <View style={styles.payButton}>
+          <Button title={t('action.addPayment')} onPress={addTyped} busy={busy} />
+        </View>
+        {myRemaining > 0 && (
+          <View style={styles.payButton}>
+            <Button
+              title={t('action.iPaidMyPart', { amount: money(myRemaining) })}
+              onPress={() => pay(me, myRemaining)}
+              busy={busy}
+              variant="secondary"
+            />
+          </View>
+        )}
+      </View>
+
+      <View style={styles.paymentList}>
+        {action.payments.length === 0 && (
+          <ThemedText type="small" themeColor="textSecondary">
+            {t('action.noPayments')}
+          </ThemedText>
+        )}
+        {action.payments.map((p) => (
+          <View key={p.id} style={[cardStyles.row, styles.paymentRow]}>
+            <ThemedText style={styles.grow}>
+              {nameOf(p.user_id)}
+              {p.method_key ? ` · ${t(`methods.${p.method_key}`)}` : ''}
+            </ThemedText>
+            <ThemedText type="small">{money(p.amount, p.currency ?? currency)}</ThemedText>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('action.remove')}
+              onPress={() => remove(p.id)}
+              disabled={busy}
+              hitSlop={10}
+              style={({ pressed }) => [styles.trash, pressed && styles.pressed]}>
+              <SymbolView
+                name={{ ios: 'trash', android: 'delete', web: 'delete' }}
+                size={20}
+                weight={{ ios: 'light', android: lightSymbol }}
+                tintColor={Palette.primary}
+              />
+            </Pressable>
+          </View>
+        ))}
+        {myShare > 0 && (
+          <ThemedText type="small" themeColor="textSecondary" style={styles.myShare}>
+            {t('action.myShare', { amount: money(myShare) })}
+          </ThemedText>
+        )}
+      </View>
+    </>
   );
 }
 
@@ -633,21 +713,31 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   narrow: { width: 90 },
   price: { width: 160 },
-  expense: { flexDirection: 'row', flexWrap: 'wrap', columnGap: Spacing.four, rowGap: Spacing.two },
-  // Price (160) + gap + currency (90).
+  // Price or amount (160) and currency (90) on the left, the people on the
+  // right; the right column moves below when it has less than 280 px.
+  columns: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    columnGap: Spacing.four,
+    rowGap: Spacing.three,
+  },
   cost: { width: 160 + Spacing.two + 90, gap: Spacing.two },
-  // Wide enough for three avatars; below that it moves under the price.
   split: { flexGrow: 1, flexBasis: 280, gap: Spacing.two },
+  payRow: { flexDirection: 'row', gap: Spacing.two },
+  // Side by side; the shortcut drops below when its label doesn't fit.
+  payButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  payButton: { flexGrow: 1, flexBasis: 180 },
+  trash: { paddingLeft: Spacing.two },
+  pressed: { opacity: 0.5 },
   saveState: { color: Palette.navbarText, paddingHorizontal: Spacing.two },
   note: { minHeight: 80, textAlignVertical: 'top' },
-  subsection: { marginTop: Spacing.two },
   delete: { marginTop: Spacing.five },
-  paymentsCard: {
-    borderRadius: 4,
-    padding: Spacing.three,
-    gap: Spacing.two,
-    marginTop: Spacing.four,
-  },
+  moneyCard: { borderRadius: 4, overflow: 'hidden', marginTop: Spacing.four },
+  // A shade darker than the page, so the cost stands out from the payments.
+  costPart: { backgroundColor: '#e2e2e2', padding: Spacing.three, gap: Spacing.two },
+  paymentsPart: { padding: Spacing.three, gap: Spacing.two },
+  paymentList: { marginTop: Spacing.three, borderTopWidth: 1, borderTopColor: Palette.border },
+  myShare: { paddingTop: Spacing.two },
   cardTitle: { fontSize: 20, lineHeight: 26 },
   paymentRow: {
     paddingVertical: Spacing.two,
