@@ -15,7 +15,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setState({ session: data.session, loading: false });
     });
     const { data } = supabase.auth.onAuthStateChange((_event, session) => {
-      setState({ session, loading: false });
+      // Deferred, as Supabase advises: the client is still finishing the
+      // sign-in when it calls this, and screens query it as soon as they render.
+      setTimeout(() => setState({ session, loading: false }), 0);
     });
     return () => data.subscription.unsubscribe();
   }, []);

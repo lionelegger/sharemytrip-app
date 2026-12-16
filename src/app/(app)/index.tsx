@@ -15,6 +15,7 @@ import { createTrip, listTrips, type TripWithMembers } from '@/lib/trips';
 export default function TripsScreen() {
   const { t } = useTranslation();
   const { session } = useAuth();
+  const userId = session?.user.id;
   const [pending, setPending] = useState<string | null>(null);
   const [trips, setTrips] = useState<TripWithMembers[] | null>(null);
   const [name, setName] = useState('');
@@ -26,11 +27,13 @@ export default function TripsScreen() {
     // Back from signing in with an invite link: finish joining first.
     const invite = pendingInvite();
     setPending(invite);
-    if (invite) return;
+    if (invite || !userId) return;
     listTrips()
       .then(setTrips)
       .catch((e: Error) => setError(e.message));
-  }, []);
+    // Reload when the signed-in user changes: right after signing in, the
+    // screen can mount before the client has the new session.
+  }, [userId]);
   useFocusEffect(load);
 
   async function create() {
