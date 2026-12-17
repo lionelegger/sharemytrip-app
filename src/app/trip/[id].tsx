@@ -5,7 +5,6 @@ import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { STATUS_COLORS } from '@/components/budget-view';
-import { DayTimeline, ICON } from '@/components/day-timeline';
 import {
   filterEvents,
   TripSubNav,
@@ -13,20 +12,20 @@ import {
   useSavedView,
   type ViewOption,
 } from '@/components/event-filter';
-import { FixedDay, PlanList } from '@/components/plan-views';
+import { PlanLine } from '@/components/plan-line';
+import { PlanList } from '@/components/plan-views';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { TripNav, tripNavHeader } from '@/components/trip-nav';
 import { ErrorText } from '@/components/ui/form';
 import { FontFamily, Palette, Spacing } from '@/constants/theme';
 import { paymentStatus } from '@/domain/budget';
-import { pickerDate } from '@/domain/dates';
 import { timelineDays } from '@/domain/timeline';
 import { listActions, toBudgetActions, type ActionRecord } from '@/lib/actions';
 import { useAuth } from '@/lib/auth';
-import { getTrip, type Trip } from '@/lib/trips';
+import { getTrip, listMembers, type Member, type Trip } from '@/lib/trips';
 
-const PLAN_VIEWS = ['timeline', 'fixed', 'list'] as const;
+const PLAN_VIEWS = ['timeline', 'list'] as const;
 type PlanView = (typeof PLAN_VIEWS)[number];
 
 function planViewOptions(t: (key: string) => string): ViewOption<PlanView>[] {
@@ -37,11 +36,6 @@ function planViewOptions(t: (key: string) => string): ViewOption<PlanView>[] {
       icon: { ios: 'calendar.day.timeline.left', android: 'view_timeline', web: 'view_timeline' },
     },
     {
-      key: 'fixed',
-      label: t('planView.fixed'),
-      icon: { ios: 'rectangle.grid.1x2', android: 'view_agenda', web: 'view_agenda' },
-    },
-    {
       key: 'list',
       label: t('planView.list'),
       icon: { ios: 'list.bullet', android: 'list', web: 'list' },
@@ -49,18 +43,18 @@ function planViewOptions(t: (key: string) => string): ViewOption<PlanView>[] {
   ];
 }
 
-/** Width of one day on a wide screen, and the space between days. */
-const DAY_WIDTH = 380;
-const DAY_GAP = Spacing.four;
+/** Size of the round Add an activity button, as big as an activity icon. */
+const ICON = 52;
 
 /** The trip's Plan tab: its events by day, as in the original app. */
 export default function TripScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { width } = useWindowDimensions();
   const { session } = useAuth();
   const [trip, setTrip] = useState<Trip | null>(null);
   const [actions, setActions] = useState<ActionRecord[]>([]);
+  const [members, setMembers] = useState<Member[]>([]);
   const [error, setError] = useState<string | null>(null);
   const insets = useSafeAreaInsets();
   const [legendHeight, setLegendHeight] = useState(0);
@@ -75,7 +69,9 @@ export default function TripScreen() {
         return;
       }
       setTrip(tr);
-      setActions(await listActions(id));
+      const [as, ms] = await Promise.all([listActions(id), listMembers(id)]);
+      setActions(as);
+      setMembers(ms);
     } catch (e) {
       setError((e as Error).message);
     }
@@ -102,11 +98,6 @@ export default function TripScreen() {
   const budgetActions = toBudgetActions(actions);
   const statusOf = new Map(actions.map((a, i) => [a.id, paymentStatus(budgetActions[i])]));
   const colorOf = (a: ActionRecord) => STATUS_COLORS[statusOf.get(a.id)!];
-  // A phone shows one day across the whole width; a wider screen puts days
-  // side by side, as many as fit.
-  const available = width - 2 * Spacing.four;
-  const columns = Math.max(1, Math.floor((available + DAY_GAP) / (DAY_WIDTH + DAY_GAP)));
-  const columnWidth = columns === 1 ? available : DAY_WIDTH;
   // On a wide screen the colour key stays pinned to the bottom; on a phone it
   // waits at the end of the plan, to leave the screen to the days.
   const pinLegend = width >= 768 && actions.length > 0;
@@ -140,32 +131,12 @@ export default function TripScreen() {
         {actions.length > 0 && shown.length === 0 && (
           <ThemedText themeColor="textSecondary">{t('trips.noneOfMine')}</ThemedText>
         )}
-        {view === 'list' && shown.length > 0 ? <PlanList days={days} colorOf={colorOf} /> : null}
-        <View style={styles.days}>
-          {(view === 'list'
-            ? []
-            : view === 'fixed'
-              ? // Only days where something starts: the rest would be an empty heading.
-                days.filter((d) => d.entries.some((e) => e.startsToday))
-              : days
-          ).map((day) => (
-            <View key={day.date ?? 'undated'} style={{ width: columnWidth }}>
-              <ThemedText style={styles.day}>
-                {day.date ? dayTitle(day.date, i18n.language) : t('trips.beforeAfter')}
-              </ThemedText>
-              {view === 'fixed' ? (
-                <FixedDay entries={day.entries} colorOf={colorOf} />
-              ) : (
-                <DayTimeline
-                  entries={day.entries}
-                  width={columnWidth}
-                  colorOf={colorOf}
-                  undated={day.date === null}
-                />
-              )}
-            </View>
-          ))}
-        </View>
+        {view === 'list' && shown.length > 0 ? (
+          <PlanList days={days} colorOf={colorOf} members={members} currency={trip.currency} />
+        ) : null}
+        {view === 'timeline' && shown.length > 0 ? (
+          <PlanLine actions={shown} colorOf={colorOf} />
+        ) : null}
         <ErrorText message={error} />
         {/* The colour key, at the end of the plan rather than always on screen. */}
         {actions.length > 0 && !pinLegend && <StatusLegend />}
@@ -195,15 +166,6 @@ export default function TripScreen() {
   );
 }
 
-/** 'Friday, 12 March', the plan's day heading, as in the original. */
-function dayTitle(date: string, language: string): string {
-  return pickerDate('date', date).toLocaleDateString(language, {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-  });
-}
-
 /** The colour key: what each payment status colour means. */
 function StatusLegend({ pinned = false }: { pinned?: boolean }) {
   const { t } = useTranslation();
@@ -223,19 +185,6 @@ function StatusLegend({ pinned = false }: { pinned?: boolean }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  day: {
-    color: '#333333',
-    fontFamily: FontFamily.bold,
-    fontSize: 26,
-    lineHeight: 32,
-  },
-  days: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    columnGap: DAY_GAP,
-    rowGap: Spacing.four,
-  },
   legend: {
     flexDirection: 'row',
     flexWrap: 'wrap',

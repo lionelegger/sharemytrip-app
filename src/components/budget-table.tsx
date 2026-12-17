@@ -1,7 +1,7 @@
 import { Link } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Avatar } from '@/components/avatar';
 import { STATUS_COLORS } from '@/components/budget-view';
@@ -12,7 +12,7 @@ import { TypeIcon } from '@/components/type-icon';
 import { FontFamily, Palette, Spacing } from '@/constants/theme';
 import { endPlace } from '@/domain/action-types';
 import { balanceStatus, paymentStatus, type TripBudget, type TripAction } from '@/domain/budget';
-import { formatMoney } from '@/i18n';
+import { formatWholeMoney } from '@/i18n';
 import { splitDateTime } from '@/domain/money';
 import { nextSort, sortRows, type Sort } from '@/domain/sort';
 import type { ActionRecord } from '@/lib/actions';
@@ -46,7 +46,24 @@ export function BudgetTable({
   detailed?: boolean;
 }) {
   const { t, i18n } = useTranslation();
-  const money = (n: number) => formatMoney(n, currency);
+  const { width } = useWindowDimensions();
+  // On a narrow screen columns go one by one: End, then Start, then Date.
+  const show = { date: true, start: detailed, end: detailed };
+  const used = () =>
+    EVENT_COL +
+    members.length * MEMBER_COL +
+    PRICE_COL +
+    Spacing.two +
+    (show.date ? DATE_COL : 0) +
+    (show.start ? EDGE_CELL_WIDTH : 0) +
+    (show.end ? EDGE_CELL_WIDTH : 0);
+  for (const column of ['end', 'start', 'date'] as const) {
+    if (used() <= width) break;
+    show[column] = false;
+  }
+  const edgeSpace = ((show.start ? 1 : 0) + (show.end ? 1 : 0)) * EDGE_CELL_WIDTH;
+  // Whole units in the table: easier to scan than cents.
+  const money = (n: number) => formatWholeMoney(n, currency);
   const balanceOf = new Map(budget.members.map((b) => [b.memberId, b]));
   const [sort, setSort] = useState<Sort<string>>(null);
   const onSort = (column: string) => setSort((s) => nextSort(s, column));
@@ -88,14 +105,10 @@ export function BudgetTable({
     <ScrollView horizontal style={styles.bleed} contentContainerStyle={styles.scroll}>
       <View style={styles.table}>
         <View style={[styles.row, styles.head]}>
-          {header('date', t('planView.date'), styles.date)}
+          {show.date && header('date', t('planView.date'), styles.date)}
           {header('activity', t('budget.activity'), styles.event)}
-          {detailed ? (
-            <>
-              {header('start', t('action.departure'), styles.edge)}
-              {header('end', t('action.arrival'), styles.edge)}
-            </>
-          ) : null}
+          {show.start && header('start', t('action.departure'), styles.edge)}
+          {show.end && header('end', t('action.arrival'), styles.edge)}
           {members.map((m) => {
             const column = `member:${m.user_id}`;
             const dir = sort?.key === column ? sort.dir : null;
@@ -129,11 +142,13 @@ export function BudgetTable({
           const status = paymentStatus(action);
           return (
             <View key={action.id} style={[styles.row, i % 2 === 1 && styles.striped]}>
-              <ThemedText style={styles.date}>
-                {record.start_at
-                  ? shortDate(splitDateTime(record.start_at).date, i18n.language)
-                  : t('trips.beforeAfter')}
-              </ThemedText>
+              {show.date && (
+                <ThemedText style={styles.date}>
+                  {record.start_at
+                    ? shortDate(splitDateTime(record.start_at).date, i18n.language)
+                    : t('trips.beforeAfter')}
+                </ThemedText>
+              )}
               <Link href={{ pathname: '/action/[id]', params: { id: action.id } }} asChild>
                 <Pressable style={styles.eventCell}>
                   <TypeIcon typeKey={record.type_key} color={STATUS_COLORS[status]} size={30} />
@@ -142,15 +157,15 @@ export function BudgetTable({
                   </ThemedText>
                 </Pressable>
               </Link>
-              {detailed ? (
-                <>
-                  <EdgeCell time={splitDateTime(record.start_at).time} place={record.start_name} />
-                  <EdgeCell
-                    time={when(record.end_at, i18n.language, splitDateTime(record.start_at).date)}
-                    place={endPlace(record)}
-                  />
-                </>
-              ) : null}
+              {show.start && (
+                <EdgeCell time={splitDateTime(record.start_at).time} place={record.start_name} />
+              )}
+              {show.end && (
+                <EdgeCell
+                  time={when(record.end_at, i18n.language, splitDateTime(record.start_at).date)}
+                  place={endPlace(record)}
+                />
+              )}
               {members.map((m) => {
                 const shares = action.participantIds.includes(m.user_id);
                 const paid = paidBy(action, m.user_id);
@@ -170,11 +185,11 @@ export function BudgetTable({
         })}
 
         <View style={[styles.row, styles.totals]}>
-          <View style={styles.date} />
+          {show.date && <View style={styles.date} />}
           <ThemedText style={[styles.event, styles.bold, styles.right]}>
             {t('budget.totalPaid')}
           </ThemedText>
-          {detailed ? <View style={styles.edges} /> : null}
+          {edgeSpace > 0 && <View style={{ width: edgeSpace }} />}
           {members.map((m) => (
             <ThemedText key={m.user_id} style={[styles.member, styles.num, styles.bold]}>
               {money(balanceOf.get(m.user_id)?.paid ?? 0)}
@@ -185,11 +200,11 @@ export function BudgetTable({
           </ThemedText>
         </View>
         <View style={styles.row}>
-          <View style={styles.date} />
+          {show.date && <View style={styles.date} />}
           <ThemedText style={[styles.event, styles.right]} themeColor="textSecondary">
             {t('budget.totalTrip')}
           </ThemedText>
-          {detailed ? <View style={styles.edges} /> : null}
+          {edgeSpace > 0 && <View style={{ width: edgeSpace }} />}
           {members.map((m) => (
             <ThemedText key={m.user_id} style={[styles.member, styles.num]}>
               {money(balanceOf.get(m.user_id)?.share ?? 0)}
@@ -198,11 +213,11 @@ export function BudgetTable({
           <ThemedText style={[styles.price, styles.num]}>{money(budget.totalPrice)}</ThemedText>
         </View>
         <View style={[styles.row, styles.totals]}>
-          <View style={styles.date} />
+          {show.date && <View style={styles.date} />}
           <ThemedText style={[styles.event, styles.bold, styles.right]}>
             {t('budget.stillToPay')}
           </ThemedText>
-          {detailed ? <View style={styles.edges} /> : null}
+          {edgeSpace > 0 && <View style={{ width: edgeSpace }} />}
           {members.map((m) => {
             const b = balanceOf.get(m.user_id);
             if (!b) return <View key={m.user_id} style={styles.member} />;
@@ -273,7 +288,6 @@ const styles = StyleSheet.create({
   right: { textAlign: 'right' },
   left: { textAlign: 'left' },
   edge: { width: EDGE_CELL_WIDTH, paddingHorizontal: Spacing.two },
-  edges: { width: 2 * EDGE_CELL_WIDTH },
   bold: { fontFamily: FontFamily.bold },
   paid: { color: Palette.primary },
   muted: { color: Palette.lightgrey },

@@ -237,7 +237,6 @@
     "date": "Date",
     "event": "Activity",
     "timeline": "Timeline",
-    "fixed": "Compact",
     "list": "List",
     "detailed": "Detailed"
   },
