@@ -7,11 +7,12 @@ import {
 import { DefaultTheme, Stack, ThemeProvider, type Theme } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useTranslation } from 'react-i18next';
+import { Platform } from 'react-native';
 
 import '@/i18n';
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { HeaderBack } from '@/components/header-back';
-import { FontFamily, Palette } from '@/constants/theme';
+import { FontFamily, NavbarHeight, Palette } from '@/constants/theme';
 import { AuthProvider, useAuth } from '@/lib/auth';
 
 SplashScreen.preventAutoHideAsync();
@@ -33,7 +34,10 @@ const navigationTheme: Theme = {
 const headerOptions = {
   headerShown: true,
   title: '',
-  headerStyle: { backgroundColor: Palette.navbar },
+  // The web header takes a height; on phones the system sets it.
+  headerStyle: (Platform.OS === 'web'
+    ? { backgroundColor: Palette.navbar, height: NavbarHeight }
+    : { backgroundColor: Palette.navbar }) as { backgroundColor: string },
   headerTintColor: '#ffffff',
   headerTitleStyle: { fontFamily: FontFamily.bold, fontSize: 20 },
   headerBackButtonDisplayMode: 'minimal',
@@ -69,7 +73,7 @@ function RootNavigator() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="(app)" />
-        {['trip/[id]', 'trip-map/[id]', 'trip-budget/[id]'].map((name) => (
+        {['trip/[id]', 'trip-map/[id]', 'trip-budget/[id]', 'trip-settings/[id]'].map((name) => (
           <Stack.Screen
             key={name}
             name={name}
@@ -82,7 +86,6 @@ function RootNavigator() {
           />
         ))}
         <Stack.Screen name="action/[id]" options={headerOptions} />
-        <Stack.Screen name="trip-settings/[id]" options={headerOptions} />
       </Stack.Protected>
       <Stack.Screen name="invite/[token]" options={headerOptions} />
       <Stack.Protected guard={!signedIn}>

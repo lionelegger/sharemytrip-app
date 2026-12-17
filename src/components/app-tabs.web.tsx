@@ -6,16 +6,20 @@ import {
   TabTriggerSlotProps,
   TabListProps,
 } from 'expo-router/ui';
-import type { ComponentProps } from 'react';
+import { Link } from 'expo-router';
+import { type ComponentProps, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View, StyleSheet } from 'react-native';
 
-import { FontFamily, MaxContentWidth, Palette, Spacing } from '@/constants/theme';
+import { useMyFirstName } from '@/lib/profile';
+import { NavPill } from '@/components/trip-nav';
+import { FontFamily, NavbarHeight, Palette, Spacing } from '@/constants/theme';
 
 import { ThemedText } from './themed-text';
 
 export default function AppTabs() {
   const { t } = useTranslation();
+  const firstName = useMyFirstName();
   return (
     <Tabs>
       <TabSlot style={{ height: '100%' }} />
@@ -25,7 +29,7 @@ export default function AppTabs() {
             <TabButton>{t('tabs.trips')}</TabButton>
           </TabTrigger>
           <TabTrigger name="account" href="/account" asChild>
-            <TabButton>{t('tabs.account')}</TabButton>
+            <TabButton>{firstName ?? t('tabs.account')}</TabButton>
           </TabTrigger>
         </CustomTabList>
       </TabList>
@@ -37,23 +41,32 @@ type TabButtonProps = Omit<TabTriggerSlotProps, 'ref'> &
   Pick<ComponentProps<typeof Pressable>, 'ref'>;
 
 export function TabButton({ children, isFocused, ...props }: TabButtonProps) {
+  return <NavPill {...props} label={String(children)} on={!!isFocused} accessibilityRole="tab" />;
+}
+
+/** The app's name, a link back to the trips, white under the pointer like the others. */
+function Brand() {
+  const { t } = useTranslation();
+  const [hovered, setHovered] = useState(false);
   return (
-    <Pressable {...props} style={({ pressed }) => pressed && styles.pressed}>
-      <View style={[styles.tabButtonView, isFocused && styles.tabButtonOn]}>
-        <ThemedText type="small" style={isFocused ? styles.navTextOn : styles.navText}>
-          {children}
+    <Link href="/" asChild>
+      <Pressable
+        style={styles.brand}
+        onHoverIn={() => setHovered(true)}
+        onHoverOut={() => setHovered(false)}>
+        <ThemedText style={[styles.brandText, hovered && styles.brandHover]}>
+          {t('app.name')}
         </ThemedText>
-      </View>
-    </Pressable>
+      </Pressable>
+    </Link>
   );
 }
 
 export function CustomTabList(props: TabListProps) {
-  const { t } = useTranslation();
   return (
     <View {...props} style={styles.tabListContainer}>
       <View style={styles.innerContainer}>
-        <ThemedText style={styles.brandText}>{t('app.name')}</ThemedText>
+        <Brand />
         {props.children}
       </View>
     </View>
@@ -65,7 +78,7 @@ const styles = StyleSheet.create({
   tabListContainer: {
     position: 'absolute',
     width: '100%',
-    height: 56,
+    height: NavbarHeight,
     backgroundColor: Palette.navbar,
     borderBottomWidth: 1,
     borderBottomColor: '#080808',
@@ -79,23 +92,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexGrow: 1,
     gap: Spacing.one,
-    maxWidth: MaxContentWidth,
     height: '100%',
   },
+  brand: { marginRight: 'auto' },
+  brandHover: { color: '#ffffff' },
   brandText: {
-    marginRight: 'auto',
     color: Palette.navbarText,
     fontFamily: FontFamily.bold,
     fontSize: 22,
   },
-  pressed: {
-    opacity: 0.7,
-  },
-  tabButtonView: {
-    paddingVertical: Spacing.two,
-    paddingHorizontal: Spacing.three,
-  },
-  tabButtonOn: { backgroundColor: '#080808' },
-  navText: { color: Palette.navbarText, fontSize: 18 },
-  navTextOn: { color: '#ffffff', fontSize: 18 },
 });

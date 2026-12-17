@@ -1,4 +1,4 @@
-import { Link } from 'expo-router';
+import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -21,141 +21,98 @@ function tripDates(start: string | null, end: string | null, language: string): 
 }
 
 /**
- * A trip as the original home page showed it: a header in the trip's colour with the name and
- * dates, the other travellers' avatars, and a button to plan the trip.
+ * A trip on the home page: one band in the trip's colour with the name and
+ * dates on the left and the other travellers on the right. Tapping it opens
+ * the plan; the owner also gets a + to invite people.
  */
 export function TripCard({ trip, me }: { trip: TripWithMembers; me: string | undefined }) {
   const { t, i18n } = useTranslation();
-  const href = { pathname: '/trip/[id]', params: { id: trip.id } } as const;
   const others = trip.members.filter((m) => m.user_id !== me);
   const isOwner = trip.owner_id === me;
   const dates = tripDates(trip.date_start, trip.date_end, i18n.language);
 
   return (
-    <View style={styles.card}>
-      <View>
-        <Link href={href} asChild>
-          <Pressable
-            style={StyleSheet.flatten([
-              styles.header,
-              { backgroundColor: trip.color ?? Palette.primary },
-            ])}>
-            <ThemedText style={styles.name}>{trip.name}</ThemedText>
-            {dates ? <ThemedText style={styles.dates}>{dates}</ThemedText> : null}
-          </Pressable>
-        </Link>
+    <Pressable
+      accessibilityRole="link"
+      onPress={() => router.push({ pathname: '/trip/[id]', params: { id: trip.id } })}
+      style={({ pressed }) =>
+        StyleSheet.flatten([
+          styles.card,
+          { backgroundColor: trip.color ?? Palette.primary },
+          pressed && styles.pressed,
+        ])
+      }>
+      <View style={styles.title}>
+        <ThemedText style={styles.name}>{trip.name}</ThemedText>
+        {dates ? <ThemedText style={styles.dates}>{dates}</ThemedText> : null}
+      </View>
+
+      <View style={styles.people}>
+        {others.map((m) => (
+          <View key={m.user_id} style={styles.person}>
+            <Avatar avatar={m.avatar} name={m.first_name || m.email || '?'} size={AVATAR} />
+            <ThemedText style={styles.personName} numberOfLines={1}>
+              {m.first_name || m.email}
+            </ThemedText>
+          </View>
+        ))}
         {isOwner ? (
-          <Link href={{ pathname: '/trip-settings/[id]', params: { id: trip.id } }} asChild>
-            <Pressable style={styles.settings} accessibilityRole="button" hitSlop={8}>
-              <ThemedText style={styles.settingsText}>⚙︎ {t('tripSettings.title')}</ThemedText>
-            </Pressable>
-          </Link>
+          <Pressable
+            style={styles.person}
+            accessibilityRole="button"
+            accessibilityLabel={others.length > 0 ? t('trips.addRemove') : t('trips.addFriends')}
+            onPress={() =>
+              router.push({ pathname: '/trip-settings/[id]', params: { id: trip.id } })
+            }>
+            <View style={styles.add}>
+              <ThemedText style={styles.plus}>+</ThemedText>
+            </View>
+            <ThemedText style={styles.personName} numberOfLines={1}>
+              {others.length > 0 ? t('trips.addRemove') : t('trips.addFriends')}
+            </ThemedText>
+          </Pressable>
         ) : null}
       </View>
-
-      {others.length > 0 || isOwner ? (
-        <View style={styles.people}>
-          {others.length > 0 ? (
-            <ThemedText themeColor="textSecondary" style={styles.with}>
-              {t('trips.with')}
-            </ThemedText>
-          ) : null}
-          {others.map((m) => (
-            <View key={m.user_id} style={styles.person}>
-              <Avatar avatar={m.avatar} name={m.first_name || m.email || '?'} />
-              <ThemedText type="small" numberOfLines={1}>
-                {m.first_name || m.email}
-              </ThemedText>
-            </View>
-          ))}
-          {isOwner ? (
-            <Link href={{ pathname: '/trip-settings/[id]', params: { id: trip.id } }} asChild>
-              <Pressable style={styles.person} accessibilityRole="button">
-                <View style={styles.add}>
-                  <ThemedText style={styles.plus}>+</ThemedText>
-                </View>
-                <ThemedText type="small">
-                  {others.length > 0 ? t('trips.addRemove') : t('trips.addFriends')}
-                </ThemedText>
-              </Pressable>
-            </Link>
-          ) : null}
-        </View>
-      ) : null}
-
-      <View style={styles.footer}>
-        <Link href={href} asChild>
-          <Pressable style={styles.planButton} accessibilityRole="button">
-            <ThemedText style={styles.planText}>{t('trips.plan')}</ThemedText>
-          </Pressable>
-        </Link>
-      </View>
-    </View>
+    </Pressable>
   );
 }
 
+const AVATAR = 44;
+
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#ffffff',
-    borderRadius: 4,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: Palette.border,
-  },
-  header: {
-    backgroundColor: Palette.primary,
-    paddingTop: Spacing.five,
-    paddingBottom: Spacing.four,
-    paddingHorizontal: Spacing.three,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
-    gap: Spacing.one,
+    justifyContent: 'space-between',
+    gap: Spacing.three,
+    borderRadius: 4,
+    paddingVertical: Spacing.four,
+    paddingHorizontal: Spacing.four,
   },
-  settings: { position: 'absolute', top: Spacing.two, right: Spacing.three },
-  settingsText: { color: 'rgba(255,255,255,0.75)', fontSize: 18 },
-  name: {
-    color: '#ffffff',
-    fontFamily: FontFamily.bold,
-    fontSize: 40,
-    lineHeight: 46,
-    textAlign: 'center',
-  },
-  dates: { color: 'rgba(255,255,255,0.75)', fontSize: 22, lineHeight: 28 },
+  pressed: { opacity: 0.85 },
+  title: { flexGrow: 1, flexShrink: 1, flexBasis: 200, gap: Spacing.one },
+  name: { color: '#ffffff', fontFamily: FontFamily.bold, fontSize: 32, lineHeight: 38 },
+  dates: { color: 'rgba(255,255,255,0.8)', fontSize: 18, lineHeight: 24 },
   people: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: Spacing.four,
-    paddingVertical: Spacing.four,
-    paddingHorizontal: Spacing.three,
+    justifyContent: 'flex-end',
+    alignItems: 'flex-start',
+    gap: Spacing.three,
+    marginLeft: 'auto',
   },
-  with: { fontSize: 32, lineHeight: 40 },
-  person: { alignItems: 'center', gap: Spacing.one, maxWidth: 90 },
+  person: { alignItems: 'center', gap: 2, width: 64 },
+  personName: { color: '#ffffff', fontSize: 13, lineHeight: 18, textAlign: 'center' },
   add: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+    width: AVATAR,
+    height: AVATAR,
+    borderRadius: AVATAR / 2,
     borderWidth: 2,
-    borderStyle: 'dotted',
-    borderColor: Palette.primary,
+    borderStyle: 'dashed',
+    borderColor: 'rgba(255,255,255,0.8)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  plus: { color: Palette.primary, fontFamily: FontFamily.bold, fontSize: 32, lineHeight: 38 },
-  footer: {
-    backgroundColor: '#f5f5f5',
-    borderTopWidth: 1,
-    borderTopColor: Palette.border,
-    paddingVertical: Spacing.three,
-    alignItems: 'center',
-  },
-  planButton: {
-    backgroundColor: '#ffffff',
-    borderWidth: 1,
-    borderColor: '#cccccc',
-    borderRadius: 6,
-    paddingVertical: Spacing.two + 2,
-    paddingHorizontal: Spacing.four,
-  },
-  planText: { fontSize: 22, lineHeight: 28 },
+  plus: { color: '#ffffff', fontFamily: FontFamily.bold, fontSize: 26, lineHeight: 30 },
 });

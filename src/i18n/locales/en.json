@@ -41,6 +41,8 @@
     "missingFields": "Please fill in every field."
   },
   "account": {
+    "name": "Name",
+    "nameRequired": "Your name cannot be empty.",
     "title": "Account",
     "signedInAs": "Signed in as {{email}}",
     "signOut": "Sign out",
@@ -49,7 +51,7 @@
   },
   "trips": {
     "title": "My trips",
-    "empty": "No trip yet. Create your first one below.",
+    "empty": "No trip yet. Create your first one with New trip.",
     "newTrip": "New trip",
     "name": "Trip name",
     "namePlaceholder": "Summer in Bali",
@@ -63,10 +65,8 @@
     "owner": "owner",
     "noActions": "No trip events yet: the budget will appear here.",
     "notFound": "This trip does not exist or is not shared with you.",
-    "with": "With",
     "addRemove": "Add/Remove",
     "addFriends": "Add friends",
-    "plan": "Plan this trip",
     "beforeAfter": "Before/After",
     "filterAll": "All",
     "filterMine": "My events",
@@ -213,7 +213,8 @@
   "tripNav": {
     "plan": "Plan",
     "map": "Map",
-    "budget": "Budget"
+    "budget": "Budget",
+    "settings": "Settings"
   },
   "rates": {
     "auto": "European Central Bank rate of {{date}}",

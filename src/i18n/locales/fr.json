@@ -41,6 +41,8 @@
     "missingFields": "Merci de remplir tous les champs."
   },
   "account": {
+    "name": "Nom",
+    "nameRequired": "Ton nom ne peut pas être vide.",
     "title": "Compte",
     "signedInAs": "Connecté en tant que {{email}}",
     "signOut": "Se déconnecter",
@@ -49,7 +51,7 @@
   },
   "trips": {
     "title": "Mes voyages",
-    "empty": "Aucun voyage pour l’instant. Créez le premier ci-dessous.",
+    "empty": "Aucun voyage pour l’instant. Créez le premier avec Nouveau voyage.",
     "newTrip": "Nouveau voyage",
     "name": "Nom du voyage",
     "namePlaceholder": "Été à Bali",
@@ -63,10 +65,8 @@
     "owner": "propriétaire",
     "noActions": "Pas encore d’événement : le budget apparaîtra ici.",
     "notFound": "Ce voyage n’existe pas ou n’est pas partagé avec vous.",
-    "with": "Avec",
     "addRemove": "Ajouter/Retirer",
     "addFriends": "Ajouter des amis",
-    "plan": "Planifier ce voyage",
     "beforeAfter": "Avant/Après",
     "filterAll": "Tout",
     "filterMine": "Mes activités",
@@ -213,7 +213,8 @@
   "tripNav": {
     "plan": "Plan",
     "map": "Carte",
-    "budget": "Budget"
+    "budget": "Budget",
+    "settings": "Réglages"
   },
   "rates": {
     "auto": "Taux de la Banque centrale européenne du {{date}}",

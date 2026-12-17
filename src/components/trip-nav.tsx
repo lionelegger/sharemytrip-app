@@ -1,22 +1,23 @@
 import { Link } from 'expo-router';
-import type { ReactElement } from 'react';
+import { type ReactElement, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, type PressableProps, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Palette, Spacing } from '@/constants/theme';
 
-type Tab = 'plan' | 'map' | 'budget';
+type Tab = 'plan' | 'map' | 'budget' | 'settings';
 
 const ROUTES = {
   plan: '/trip/[id]',
   map: '/trip-map/[id]',
   budget: '/trip-budget/[id]',
+  settings: '/trip-settings/[id]',
 } as const;
 
 /**
  * Plan / Map / Budget as pills on the right of the header, the original trip
- * navigation. Switching replaces the page. The owner also gets ⚙︎ for settings.
+ * navigation, plus Settings for the trip's owner. Switching replaces the page.
  */
 export function TripNav({
   tripId,
@@ -29,40 +30,52 @@ export function TripNav({
 }) {
   const { t } = useTranslation();
   return (
-    <View style={styles.bar}>
-      {(Object.keys(ROUTES) as Tab[]).map((tab) => {
-        const on = tab === active;
-        return (
-          <Link
-            key={tab}
-            href={{ pathname: ROUTES[tab], params: { id: tripId } }}
-            replace
-            asChild
-            disabled={on}>
-            <Pressable
-              accessibilityRole="tab"
-              accessibilityState={{ selected: on }}
-              hitSlop={4}
-              style={on ? styles.pillOn : styles.pill}>
-              <ThemedText style={on ? styles.textOn : styles.text}>
-                {t(`tripNav.${tab}`)}
-              </ThemedText>
-            </Pressable>
-          </Link>
-        );
-      })}
-      {settings && (
-        <Link href={{ pathname: '/trip-settings/[id]', params: { id: tripId } }} asChild>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('tripSettings.title')}
-            hitSlop={8}
-            style={styles.settings}>
-            <ThemedText style={styles.gear}>⚙︎</ThemedText>
-          </Pressable>
-        </Link>
-      )}
+    <View style={navStyles.bar}>
+      {(Object.keys(ROUTES) as Tab[])
+        .filter((tab) => tab !== 'settings' || settings)
+        .map((tab) => {
+          const on = tab === active;
+          return (
+            <Link
+              key={tab}
+              href={{ pathname: ROUTES[tab], params: { id: tripId } }}
+              replace
+              asChild
+              disabled={on}>
+              <NavPill label={t(`tripNav.${tab}`)} on={on} accessibilityRole="tab" />
+            </Link>
+          );
+        })}
     </View>
+  );
+}
+
+/**
+ * One link of a navigation bar: light grey text that turns white under the
+ * pointer, on a blue pill for the page you are on.
+ */
+export function NavPill({
+  label,
+  on,
+  ...props
+}: Omit<PressableProps, 'children' | 'style'> & { label: string; on: boolean }) {
+  const [hovered, setHovered] = useState(false);
+  return (
+    <Pressable
+      {...props}
+      accessibilityState={{ selected: on }}
+      hitSlop={4}
+      onHoverIn={(e) => {
+        setHovered(true);
+        props.onHoverIn?.(e);
+      }}
+      onHoverOut={(e) => {
+        setHovered(false);
+        props.onHoverOut?.(e);
+      }}
+      style={on ? navStyles.pillOn : navStyles.pill}>
+      <ThemedText style={on || hovered ? navStyles.textOn : navStyles.text}>{label}</ThemedText>
+    </Pressable>
   );
 }
 
@@ -88,7 +101,8 @@ const pill = {
   paddingVertical: 2,
 } as const;
 
-const styles = StyleSheet.create({
+/** The navigation pills, shared by every bar: grey text, blue when selected. */
+export const navStyles = StyleSheet.create({
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -100,6 +114,4 @@ const styles = StyleSheet.create({
   pillOn: { ...pill, backgroundColor: Palette.primary },
   text: { color: Palette.navbarText, fontSize: 17, lineHeight: 24 },
   textOn: { color: '#ffffff', fontSize: 17, lineHeight: 24 },
-  settings: { paddingLeft: Spacing.two },
-  gear: { color: '#ffffff', fontSize: 20, lineHeight: 24 },
 });

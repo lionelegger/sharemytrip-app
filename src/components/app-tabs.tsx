@@ -1,10 +1,12 @@
 import { NativeTabs } from 'expo-router/native-tabs';
 import { useTranslation } from 'react-i18next';
 
+import { useMyFirstName } from '@/lib/profile';
 import { FontFamily, Palette } from '@/constants/theme';
 
 export default function AppTabs() {
   const { t } = useTranslation();
+  const firstName = useMyFirstName();
 
   return (
     <NativeTabs
@@ -17,7 +19,7 @@ export default function AppTabs() {
       </NativeTabs.Trigger>
 
       <NativeTabs.Trigger name="account">
-        <NativeTabs.Trigger.Label>{t('tabs.account')}</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>{firstName ?? t('tabs.account')}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="person.fill" md="person" />
       </NativeTabs.Trigger>
     </NativeTabs>

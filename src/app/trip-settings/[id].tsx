@@ -7,10 +7,11 @@ import { cardStyles } from '@/components/budget-view';
 import { ColorPicker, TRIP_COLORS } from '@/components/color-picker';
 import { Screen } from '@/components/screen';
 import { TravellersSettings } from '@/components/travellers-settings';
+import { TripNav, tripNavHeader } from '@/components/trip-nav';
 import { ThemedText } from '@/components/themed-text';
 import { DateTimeField } from '@/components/ui/date-time-field';
 import { Button, ErrorText, Field, TextField } from '@/components/ui/form';
-import { Palette, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { confirm } from '@/lib/confirm';
 import {
@@ -226,15 +227,15 @@ export default function TripSettingsScreen() {
     <Screen inTabs={false}>
       <Stack.Screen
         options={{
-          title: t('tripSettings.title'),
-          headerRight: () =>
-            saveState === 'idle' ? null : (
-              <ThemedText type="small" style={styles.saveState}>
-                {t(`action.${saveState}`)}
-              </ThemedText>
-            ),
+          title: current.name,
+          ...tripNavHeader(<TripNav tripId={current.id} active="settings" settings />),
         }}
       />
+      {saveState !== 'idle' ? (
+        <ThemedText type="small" themeColor="textSecondary" style={styles.saveState}>
+          {t(`action.${saveState}`)}
+        </ThemedText>
+      ) : null}
 
       <TripForm
         name={name}
@@ -333,5 +334,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: Spacing.two },
   grow: { flex: 1 },
   locked: { opacity: 0.5 },
-  saveState: { color: Palette.navbarText, paddingHorizontal: Spacing.two },
+  // Where the header showed it before the trip navigation took its place.
+  saveState: { alignSelf: 'flex-end', marginBottom: -Spacing.three },
 });
