@@ -64,19 +64,19 @@
     "memberNotFound": "Nobody has signed up with this email yet.",
     "onlyOwnerAdds": "Only the trip owner can add travellers.",
     "owner": "owner",
-    "noActions": "No trip events yet: the budget will appear here.",
+    "noActions": "No activities yet: the budget will appear here.",
     "notFound": "This trip does not exist or is not shared with you.",
-    "addRemove": "Add/Remove",
+    "addRemove": "Travellers",
     "addFriends": "Add friends",
-    "beforeAfter": "Before/After",
-    "filterAll": "All events",
-    "filterMine": "My events only",
-    "noneOfMine": "You don’t take part in any event yet."
+    "beforeAfter": "No date",
+    "filterAll": "All activities",
+    "filterMine": "My activities only",
+    "noneOfMine": "You don’t take part in any activity yet."
   },
   "categories": {
     "travel": "Travel",
     "lodging": "Lodging",
-    "activity": "Activity",
+    "activity": "Leisure",
     "other": "Other"
   },
   "types": {
@@ -110,12 +110,10 @@
     "paypal": "PayPal"
   },
   "action": {
-    "events": "Trip events",
-    "addEvent": "Add an event",
-    "newTitle": "New event",
-    "editTitle": "Edit event",
+    "addEvent": "Add an activity",
+    "newTitle": "New activity",
+    "editTitle": "Edit activity",
     "name": "Name",
-    "namePlaceholder": "Flight to Bangkok",
     "price": "Amount",
     "pricePlaceholder": "Leave empty if not known yet",
     "currency": "Currency",
@@ -131,12 +129,11 @@
     "clear": "Clear",
     "cancel": "Cancel",
     "done": "Done",
-    "company": "Company",
     "reservation": "Booking reference",
     "note": "Notes",
     "participants": "Split between",
-    "delete": "Delete event",
-    "onlyOwnerDeletes": "Only the person who created this event can delete it.",
+    "delete": "Delete activity",
+    "onlyOwnerDeletes": "Only the person who created this activity can delete it.",
     "nameRequired": "A name is required.",
     "invalidPrice": "This price is not a valid amount.",
     "invalidRate": "This rate is not valid.",
@@ -148,7 +145,7 @@
     "method": "Method",
     "iPaidMyPart": "I paid my share ({{amount}})",
     "remove": "Remove",
-    "saveFirst": "Give the event a name to record payments.",
+    "saveFirst": "Give the activity a name to record payments.",
     "myShare": "My share: {{amount}}",
     "additionalInfo": "Additional information",
     "saving": "Saving…",
@@ -161,8 +158,34 @@
     "splitNoPrice_one": "Shared by 1 person, no price yet.",
     "splitNoPrice_other": "Shared between {{count}}, no price yet.",
     "splitNobody": "Nobody shares it yet.",
-    "noPaymentRate": "No exchange rate for {{currency}}: pay in the event’s currency.",
-    "invalidCurrency": "Type a three-letter currency, like EUR."
+    "noPaymentRate": "No exchange rate for {{currency}}: pay in the activity’s currency.",
+    "invalidCurrency": "Type a three-letter currency, like EUR.",
+    "byCategory": {
+      "travel": {
+        "start": "Departure",
+        "end": "Arrival",
+        "namePlaceholder": "Flight to Bangkok",
+        "company": "Airline / company"
+      },
+      "lodging": {
+        "start": "Check-in",
+        "end": "Check-out",
+        "namePlaceholder": "Hotel in Bangkok",
+        "company": "Hotel / host"
+      },
+      "activity": {
+        "start": "Start",
+        "end": "End",
+        "namePlaceholder": "Dinner at the night market",
+        "company": "Organizer"
+      },
+      "other": {
+        "start": "Start",
+        "end": "End",
+        "namePlaceholder": "Cash withdrawal",
+        "company": "Bank / company"
+      }
+    }
   },
   "settle": {
     "markDone": "Mark as paid",
@@ -176,11 +199,11 @@
     "nameRequired": "A name is required.",
     "invalidCurrency": "Use a 3-letter currency code, like EUR or CHF.",
     "endBeforeStart": "The trip cannot end before it starts.",
-    "currencyLocked": "The currency cannot change once the trip has events, because their exchange rates depend on it.",
+    "currencyLocked": "The currency cannot change once the trip has activities, because their exchange rates depend on it.",
     "dangerZone": "Delete this trip",
     "delete": "Delete trip",
     "deleteTitle": "Delete “{{name}}”?",
-    "deleteMessage": "All its events, payments and refunds will be deleted for every traveller. This cannot be undone.",
+    "deleteMessage": "All its activities, payments and refunds will be deleted for every traveller. This cannot be undone.",
     "color": "Colour",
     "colorNumber": "Colour {{number}}"
   },
@@ -198,7 +221,7 @@
     "invalid": "This invite link is no longer valid. Ask for a new one.",
     "removeTitle": "Remove {{name}}?",
     "removeMessage": "They will no longer see “{{trip}}”.",
-    "inUse": "{{name}} already shares events, payments or refunds in this trip, so they cannot be removed."
+    "inUse": "{{name}} already shares activities, payments or refunds in this trip, so they cannot be removed."
   },
   "place": {
     "onMap": "On the map",
@@ -207,15 +230,15 @@
   "map": {
     "show": "Show on the map",
     "open": "Open",
-    "empty": "No event has a place on the map yet. In an event, type a departure or arrival place and pick one of the suggestions.",
-    "missing_one": "{{count}} event has no place on the map.",
-    "missing_other": "{{count}} events have no place on the map."
+    "empty": "No activity has a place on the map yet. In an activity, type a place and pick one of the suggestions.",
+    "missing_one": "{{count}} activity has no place on the map.",
+    "missing_other": "{{count}} activities have no place on the map."
   },
   "planView": {
     "date": "Date",
-    "event": "Event",
+    "event": "Activity",
     "timeline": "Timeline",
-    "fixed": "Fixed",
+    "fixed": "Compact",
     "list": "List",
     "detailed": "Detailed"
   },

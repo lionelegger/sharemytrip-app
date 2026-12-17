@@ -40,6 +40,19 @@ export function typeGlyph(key: string): string {
   return ACTION_TYPES.find((t) => t.key === key)?.glyph ?? '?';
 }
 
+/**
+ * Whether activities of this type go from one place to another (Travel): only
+ * those have an end place. The others happen in one place.
+ */
+export function goesSomewhere(key: string): boolean {
+  return typeCategory(key) === 'travel';
+}
+
+/** The end place to show: only a trip has one (see goesSomewhere). */
+export function endPlace(a: { type_key: string; end_name: string | null }): string | null {
+  return goesSomewhere(a.type_key) ? a.end_name : null;
+}
+
 /** The category of a type ('other' for an unknown one). */
 export function typeCategory(key: string): Category {
   return ACTION_TYPES.find((t) => t.key === key)?.category ?? 'other';

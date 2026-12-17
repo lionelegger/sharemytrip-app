@@ -17,7 +17,7 @@ import { PlaceField, type Coords } from '@/components/ui/place-field';
 import { RateField } from '@/components/ui/rate-field';
 import { Button, Chip, ChipRow, ErrorText, FieldLabel, TextField } from '@/components/ui/form';
 import { Palette, Spacing } from '@/constants/theme';
-import { PAYMENT_METHODS } from '@/domain/action-types';
+import { goesSomewhere, PAYMENT_METHODS, typeCategory } from '@/domain/action-types';
 import { splitEvenly } from '@/domain/budget';
 import { amountToInput, joinDateTime, parseAmount, splitDateTime } from '@/domain/money';
 import { formatMoney } from '@/i18n';
@@ -274,6 +274,8 @@ export default function ActionScreen() {
   // How the price is split, in words.
   const sharers = members.filter((m) => form.participantIds.includes(m.user_id));
   const cents = form.price.trim() === '' ? null : parseAmount(form.price);
+  const category = typeCategory(form.typeKey);
+  const travel = goesSomewhere(form.typeKey);
   // Payments only make sense once there is a price, but stay visible while
   // some exist, so they can still be removed.
   const showPayments = (cents ?? 0) > 0 || (action?.payments.length ?? 0) > 0;
@@ -337,22 +339,37 @@ export default function ActionScreen() {
 
       <TextField
         label={t('action.name')}
-        placeholder={t('action.namePlaceholder')}
+        placeholder={t(`action.byCategory.${category}.namePlaceholder`)}
         value={form.name}
         onChangeText={(v) => set('name', v)}
       />
 
+      {/* A trip goes from one place to another; anything else has one place.
+          An end place kept from an earlier type stays saved, just not shown. */}
+      {travel ? null : (
+        <PlaceField
+          label={t('action.place')}
+          name={form.startName}
+          coords={form.startCoords}
+          onChange={(name, coords) =>
+            setForm((f) => f && { ...f, startName: name, startCoords: coords })
+          }
+        />
+      )}
+
       <ThemedText type="smallBold" style={cardStyles.section}>
-        {t('action.departure')}
+        {t(`action.byCategory.${category}.start`)}
       </ThemedText>
-      <PlaceField
-        label={t('action.place')}
-        name={form.startName}
-        coords={form.startCoords}
-        onChange={(name, coords) =>
-          setForm((f) => f && { ...f, startName: name, startCoords: coords })
-        }
-      />
+      {travel ? (
+        <PlaceField
+          label={t('action.place')}
+          name={form.startName}
+          coords={form.startCoords}
+          onChange={(name, coords) =>
+            setForm((f) => f && { ...f, startName: name, startCoords: coords })
+          }
+        />
+      ) : null}
       <View style={styles.row}>
         <View style={styles.grow}>
           <DateTimeField
@@ -373,14 +390,18 @@ export default function ActionScreen() {
       </View>
 
       <ThemedText type="smallBold" style={cardStyles.section}>
-        {t('action.arrival')}
+        {t(`action.byCategory.${category}.end`)}
       </ThemedText>
-      <PlaceField
-        label={t('action.place')}
-        name={form.endName}
-        coords={form.endCoords}
-        onChange={(name, coords) => setForm((f) => f && { ...f, endName: name, endCoords: coords })}
-      />
+      {travel ? (
+        <PlaceField
+          label={t('action.place')}
+          name={form.endName}
+          coords={form.endCoords}
+          onChange={(name, coords) =>
+            setForm((f) => f && { ...f, endName: name, endCoords: coords })
+          }
+        />
+      ) : null}
       <View style={styles.row}>
         <View style={styles.grow}>
           <DateTimeField
@@ -406,7 +427,7 @@ export default function ActionScreen() {
         {t('action.additionalInfo')}
       </ThemedText>
       <TextField
-        label={t('action.company')}
+        label={t(`action.byCategory.${category}.company`)}
         value={form.company}
         onChangeText={(v) => set('company', v)}
       />

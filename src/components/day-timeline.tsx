@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { TypeIcon } from '@/components/type-icon';
 import { FontFamily, Palette } from '@/constants/theme';
-import { typeCategory } from '@/domain/action-types';
+import { endPlace, typeCategory } from '@/domain/action-types';
 import { lighten } from '@/domain/colors';
 import { DAY_MINUTES, spread, type Box, type TimelineEntry } from '@/domain/timeline';
 import type { ActionRecord } from '@/lib/actions';
@@ -164,15 +164,16 @@ export function DayTimeline({
           node: <ThemedText style={styles.time}>{e.endTime}</ThemedText>,
         });
       }
-      if (a.end_name) {
+      const end = endPlace(a);
+      if (end) {
         right.push({
           key: `to${i}`,
           near: 'line',
           y: minuteY(e.to),
-          h: lines(a.end_name, PLACE_FONT, rightW, 2) * PLACE_LINE,
+          h: lines(end, PLACE_FONT, rightW, 2) * PLACE_LINE,
           node: (
             <ThemedText style={styles.place} numberOfLines={2}>
-              {a.end_name}
+              {end}
             </ThemedText>
           ),
         });

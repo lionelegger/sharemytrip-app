@@ -1,16 +1,20 @@
 import { Link } from 'expo-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Avatar } from '@/components/avatar';
 import { STATUS_COLORS } from '@/components/budget-view';
-import { EDGE_CELL_WIDTH, EdgeCell, when } from '@/components/plan-views';
+import { DATE_COL, EDGE_CELL_WIDTH, EdgeCell, shortDate, when } from '@/components/plan-views';
+import { SortHeader, SortMark } from '@/components/sort-header';
 import { ThemedText } from '@/components/themed-text';
 import { TypeIcon } from '@/components/type-icon';
 import { FontFamily, Palette, Spacing } from '@/constants/theme';
+import { endPlace } from '@/domain/action-types';
 import { balanceStatus, paymentStatus, type TripBudget, type TripAction } from '@/domain/budget';
 import { formatMoney } from '@/i18n';
 import { splitDateTime } from '@/domain/money';
+import { nextSort, sortRows, type Sort } from '@/domain/sort';
 import type { ActionRecord } from '@/lib/actions';
 import type { Member } from '@/lib/trips';
 
@@ -44,43 +48,92 @@ export function BudgetTable({
   const { t, i18n } = useTranslation();
   const money = (n: number) => formatMoney(n, currency);
   const balanceOf = new Map(budget.members.map((b) => [b.memberId, b]));
+  const [sort, setSort] = useState<Sort<string>>(null);
+  const onSort = (column: string) => setSort((s) => nextSort(s, column));
+  const paidBy = (action: TripAction, memberId: string) =>
+    action.payments.filter((p) => p.memberId === memberId).reduce((sum, p) => sum + p.amount, 0);
+  // Columns: date, activity, start, end, price, or 'member:<id>' for what one traveller paid.
+  const order = sortRows(
+    actions.map((_, i) => i),
+    sort,
+    (i, key) => {
+      const action = actions[i];
+      const record = records[i];
+      if (key === 'activity') return action.name;
+      if (key === 'start') return record.start_at ?? record.start_name;
+      if (key === 'end') return record.end_at ?? endPlace(record);
+      if (key === 'price') return action.price;
+      if (key.startsWith('member:')) {
+        const id = key.slice('member:'.length);
+        // Not sharing it sorts with the empty cells, after any amount.
+        return action.participantIds.includes(id) || paidBy(action, id) > 0
+          ? paidBy(action, id)
+          : null;
+      }
+      return record.start_at;
+    },
+  );
+  const header = (column: string, label: string, style: object, align?: 'left' | 'center') => (
+    <SortHeader
+      label={label}
+      column={column}
+      sort={sort}
+      onSort={onSort}
+      style={style}
+      align={align}
+    />
+  );
 
   return (
     <ScrollView horizontal style={styles.bleed} contentContainerStyle={styles.scroll}>
       <View style={styles.table}>
         <View style={[styles.row, styles.head]}>
-          <ThemedText style={[styles.event, styles.headText, styles.left]}>
-            {t('budget.activity')}
-          </ThemedText>
+          {header('date', t('planView.date'), styles.date)}
+          {header('activity', t('budget.activity'), styles.event)}
           {detailed ? (
             <>
-              <ThemedText style={[styles.edge, styles.headText, styles.left]}>
-                {t('action.departure')}
-              </ThemedText>
-              <ThemedText style={[styles.edge, styles.headText, styles.left]}>
-                {t('action.arrival')}
-              </ThemedText>
+              {header('start', t('action.departure'), styles.edge)}
+              {header('end', t('action.arrival'), styles.edge)}
             </>
           ) : null}
-          {members.map((m) => (
-            <View key={m.user_id} style={[styles.member, styles.center]}>
-              <Avatar avatar={m.avatar} name={m.first_name || m.email || '?'} size={40} />
-              <ThemedText
-                type="small"
-                numberOfLines={1}
-                style={m.user_id === me ? styles.meName : undefined}>
-                {m.first_name || m.email}
-              </ThemedText>
-            </View>
-          ))}
-          <ThemedText style={[styles.price, styles.headText]}>{t('budget.price')}</ThemedText>
+          {members.map((m) => {
+            const column = `member:${m.user_id}`;
+            const dir = sort?.key === column ? sort.dir : null;
+            const name = m.first_name || m.email || '?';
+            return (
+              <Pressable
+                key={m.user_id}
+                accessibilityRole="button"
+                accessibilityLabel={name}
+                onPress={() => onSort(column)}
+                style={[styles.member, styles.center]}>
+                <Avatar avatar={m.avatar} name={name} size={40} />
+                <View style={styles.memberName}>
+                  <ThemedText
+                    type="small"
+                    numberOfLines={1}
+                    style={m.user_id === me ? styles.meName : undefined}>
+                    {name}
+                  </ThemedText>
+                  <SortMark dir={dir} />
+                </View>
+              </Pressable>
+            );
+          })}
+          {header('price', t('budget.price'), styles.price, 'center')}
         </View>
 
-        {actions.map((action, i) => {
-          const record = records[i];
+        {order.map((index, i) => {
+          const action = actions[index];
+          const record = records[index];
           const status = paymentStatus(action);
           return (
             <View key={action.id} style={[styles.row, i % 2 === 1 && styles.striped]}>
+              <ThemedText style={styles.date}>
+                {record.start_at
+                  ? shortDate(splitDateTime(record.start_at).date, i18n.language)
+                  : t('trips.beforeAfter')}
+              </ThemedText>
               <Link href={{ pathname: '/action/[id]', params: { id: action.id } }} asChild>
                 <Pressable style={styles.eventCell}>
                   <TypeIcon typeKey={record.type_key} color={STATUS_COLORS[status]} size={30} />
@@ -94,15 +147,13 @@ export function BudgetTable({
                   <EdgeCell time={splitDateTime(record.start_at).time} place={record.start_name} />
                   <EdgeCell
                     time={when(record.end_at, i18n.language, splitDateTime(record.start_at).date)}
-                    place={record.end_name}
+                    place={endPlace(record)}
                   />
                 </>
               ) : null}
               {members.map((m) => {
                 const shares = action.participantIds.includes(m.user_id);
-                const paid = action.payments
-                  .filter((p) => p.memberId === m.user_id)
-                  .reduce((sum, p) => sum + p.amount, 0);
+                const paid = paidBy(action, m.user_id);
                 return (
                   <ThemedText
                     key={m.user_id}
@@ -119,6 +170,7 @@ export function BudgetTable({
         })}
 
         <View style={[styles.row, styles.totals]}>
+          <View style={styles.date} />
           <ThemedText style={[styles.event, styles.bold, styles.right]}>
             {t('budget.totalPaid')}
           </ThemedText>
@@ -133,6 +185,7 @@ export function BudgetTable({
           </ThemedText>
         </View>
         <View style={styles.row}>
+          <View style={styles.date} />
           <ThemedText style={[styles.event, styles.right]} themeColor="textSecondary">
             {t('budget.totalTrip')}
           </ThemedText>
@@ -145,6 +198,7 @@ export function BudgetTable({
           <ThemedText style={[styles.price, styles.num]}>{money(budget.totalPrice)}</ThemedText>
         </View>
         <View style={[styles.row, styles.totals]}>
+          <View style={styles.date} />
           <ThemedText style={[styles.event, styles.bold, styles.right]}>
             {t('budget.stillToPay')}
           </ThemedText>
@@ -186,20 +240,17 @@ const styles = StyleSheet.create({
   },
   striped: { backgroundColor: '#f9f9f9' },
   head: { paddingVertical: Spacing.two },
-  headText: { fontFamily: FontFamily.bold, color: Palette.darkgrey, textAlign: 'center' },
   totals: { backgroundColor: '#f5f5f5' },
   // The events column takes the room left over on a wide screen.
   event: {
     width: EVENT_COL,
     flexGrow: 1,
     paddingHorizontal: Spacing.two,
-    paddingLeft: Spacing.four,
   },
   eventCell: {
     width: EVENT_COL,
     flexGrow: 1,
     paddingHorizontal: Spacing.two,
-    paddingLeft: Spacing.four,
     paddingVertical: Spacing.two,
     flexDirection: 'row',
     alignItems: 'center',
@@ -214,9 +265,11 @@ const styles = StyleSheet.create({
   },
   member: { width: MEMBER_COL, paddingHorizontal: Spacing.one },
   meName: { fontFamily: FontFamily.bold, color: Palette.danger },
+  memberName: { flexDirection: 'row', alignItems: 'center', gap: 2, maxWidth: '100%' },
   price: { width: PRICE_COL + Spacing.two, paddingLeft: Spacing.two, paddingRight: Spacing.four },
   center: { alignItems: 'center' },
   num: { textAlign: 'center', fontSize: 16 },
+  date: { width: DATE_COL, paddingLeft: Spacing.four, paddingRight: Spacing.two, fontSize: 16 },
   right: { textAlign: 'right' },
   left: { textAlign: 'left' },
   edge: { width: EDGE_CELL_WIDTH, paddingHorizontal: Spacing.two },

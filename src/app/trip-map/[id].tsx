@@ -10,7 +10,7 @@ import { TripMap } from '@/components/trip-map';
 import { TripNav, tripNavHeader } from '@/components/trip-nav';
 import { ErrorText } from '@/components/ui/form';
 import { Spacing } from '@/constants/theme';
-import { typeGlyph } from '@/domain/action-types';
+import { typeGlyph, goesSomewhere } from '@/domain/action-types';
 import { paymentStatus } from '@/domain/budget';
 import { listActions, toBudgetActions, type ActionRecord } from '@/lib/actions';
 import { mapHtml, type MapItem } from '@/lib/map-html';
@@ -49,14 +49,18 @@ export default function TripMapScreen() {
     return shown
       .map((a, i) => {
         const glyph = typeGlyph(a.type_key);
+        const start = point(a.start_lat, a.start_lng, a.start_name);
+        const end = point(a.end_lat, a.end_lng, a.end_name);
+        // Only a trip draws a line; anything else is one marker at its place.
+        const travel = goesSomewhere(a.type_key);
         return {
           id: a.id,
           name: a.name,
           glyph,
           isLetter: /^[A-Z?]$/.test(glyph),
           color: STATUS_COLORS[paymentStatus(budget[i])],
-          start: point(a.start_lat, a.start_lng, a.start_name),
-          end: point(a.end_lat, a.end_lng, a.end_name),
+          start: travel ? start : (start ?? end),
+          end: travel ? end : null,
         };
       })
       .filter((item) => item.start || item.end);

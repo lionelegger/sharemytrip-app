@@ -1,14 +1,17 @@
 import { Link } from 'expo-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { SortHeader } from '@/components/sort-header';
 import { ThemedText } from '@/components/themed-text';
 import { TypeIcon } from '@/components/type-icon';
 import { FontFamily, Palette, Spacing } from '@/constants/theme';
-import { typeCategory } from '@/domain/action-types';
+import { endPlace, typeCategory } from '@/domain/action-types';
 import { lighten } from '@/domain/colors';
 import { pickerDate } from '@/domain/dates';
 import { splitDateTime } from '@/domain/money';
+import { nextSort, sortRows, type Sort } from '@/domain/sort';
 import type { TimelineDay, TimelineEntry } from '@/domain/timeline';
 import type { ActionRecord } from '@/lib/actions';
 
@@ -18,7 +21,7 @@ function fill(a: ActionRecord, colorOf: (a: ActionRecord) => string): string {
 }
 
 /** '3 Mar', for an end on another day than the start. */
-function shortDate(date: string, language: string): string {
+export function shortDate(date: string, language: string): string {
   return pickerDate('date', date).toLocaleDateString(language, { day: 'numeric', month: 'short' });
 }
 
@@ -60,7 +63,7 @@ export function FixedDay({
           const start = splitDateTime(a.start_at).time;
           const end = when(a.end_at, i18n.language, startDay);
           const hasStart = !!(start || a.start_name);
-          const hasEnd = !!(end || a.end_name);
+          const hasEnd = !!(end || endPlace(a));
           const color = fill(a, colorOf);
           return (
             <View key={a.id} style={styles.fixedEvent}>
@@ -86,7 +89,7 @@ export function FixedDay({
                   </ThemedText>
                 </Pressable>
               </Link>
-              {hasEnd ? <Edge time={end} place={a.end_name} /> : null}
+              {hasEnd ? <Edge time={end} place={endPlace(a)} /> : null}
             </View>
           );
         })}
@@ -109,11 +112,13 @@ function Edge({ time, place }: { time: string; place: string | null }) {
   );
 }
 
-const DATE_COL = 110;
+type ListColumn = 'date' | 'activity' | 'start' | 'end';
+
+export const DATE_COL = 110;
 const EVENT_COL = 220;
 const EDGE_COL = 220;
 
-/** The whole plan as a table: one row per event, in date order. */
+/** The whole plan as a table: one row per activity, in date order unless sorted by a column. */
 export function PlanList({
   days,
   colorOf,
@@ -122,19 +127,33 @@ export function PlanList({
   colorOf: (a: ActionRecord) => string;
 }) {
   const { t, i18n } = useTranslation();
-  const rows = days.flatMap((d) =>
-    d.entries.filter((e) => e.startsToday).map((e) => ({ date: d.date, a: e.item })),
+  const [sort, setSort] = useState<Sort<ListColumn>>(null);
+  const rows = sortRows(
+    days.flatMap((d) =>
+      d.entries.filter((e) => e.startsToday).map((e) => ({ date: d.date, a: e.item })),
+    ),
+    sort,
+    ({ a }, key) =>
+      key === 'activity'
+        ? a.name
+        : key === 'end'
+          ? (a.end_at ?? endPlace(a))
+          : key === 'start'
+            ? (a.start_at ?? a.start_name)
+            : a.start_at,
+  );
+  const onSort = (column: ListColumn) => setSort((s) => nextSort(s, column));
+  const header = (column: ListColumn, label: string, style: object) => (
+    <SortHeader label={label} column={column} sort={sort} onSort={onSort} style={style} />
   );
   return (
-    <ScrollView horizontal contentContainerStyle={styles.listScroll}>
+    <ScrollView horizontal style={styles.bleed} contentContainerStyle={styles.listScroll}>
       <View style={styles.table}>
         <View style={[styles.row, styles.head]}>
-          <ThemedText style={[styles.dateCell, styles.headText]}>{t('planView.date')}</ThemedText>
-          <ThemedText style={[styles.eventHead, styles.headText]}>{t('planView.event')}</ThemedText>
-          <ThemedText style={[styles.edgeCell, styles.headText]}>
-            {t('action.departure')}
-          </ThemedText>
-          <ThemedText style={[styles.edgeCell, styles.headText]}>{t('action.arrival')}</ThemedText>
+          {header('date', t('planView.date'), styles.dateCell)}
+          {header('activity', t('planView.event'), styles.eventHead)}
+          {header('start', t('action.departure'), styles.edgeCell)}
+          {header('end', t('action.arrival'), styles.edgeCell)}
         </View>
         {rows.map(({ date, a }, i) => {
           const startDay = splitDateTime(a.start_at).date;
@@ -152,7 +171,7 @@ export function PlanList({
                 </Pressable>
               </Link>
               <EdgeCell time={splitDateTime(a.start_at).time} place={a.start_name} />
-              <EdgeCell time={when(a.end_at, i18n.language, startDay)} place={a.end_name} />
+              <EdgeCell time={when(a.end_at, i18n.language, startDay)} place={endPlace(a)} />
             </View>
           );
         })}
@@ -205,8 +224,10 @@ const styles = StyleSheet.create({
     backgroundColor: '#ffffff',
   },
   place: { flex: 1, color: '#333333', fontSize: 15, lineHeight: 18 },
+  // Edge to edge right under the bar, as the budget's table.
+  bleed: { marginHorizontal: -Spacing.four, marginTop: -Spacing.four },
   listScroll: { flexGrow: 1 },
-  table: { backgroundColor: '#ffffff', borderRadius: 4, overflow: 'hidden', flexGrow: 1 },
+  table: { backgroundColor: '#ffffff', flexGrow: 1 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -216,11 +237,16 @@ const styles = StyleSheet.create({
   },
   striped: { backgroundColor: '#f9f9f9' },
   head: { paddingVertical: Spacing.two },
-  headText: { fontFamily: FontFamily.bold, color: Palette.darkgrey },
-  dateCell: { width: DATE_COL, paddingHorizontal: Spacing.two, fontSize: 16 },
-  eventHead: { width: EVENT_COL, paddingHorizontal: Spacing.two },
+  dateCell: {
+    width: DATE_COL,
+    paddingLeft: Spacing.four,
+    paddingRight: Spacing.two,
+    fontSize: 16,
+  },
+  eventHead: { width: EVENT_COL, flexGrow: 1, paddingHorizontal: Spacing.two },
   eventCell: {
     width: EVENT_COL,
+    flexGrow: 1,
     paddingHorizontal: Spacing.two,
     paddingVertical: Spacing.two,
     flexDirection: 'row',
