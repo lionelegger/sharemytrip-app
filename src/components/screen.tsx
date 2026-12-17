@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedView } from '@/components/themed-view';
@@ -10,27 +10,30 @@ export function Screen({
   children,
   inTabs = true,
   wide = false,
+  top,
 }: {
   children: ReactNode;
   inTabs?: boolean;
   /** Use the whole window width, e.g. for days side by side. */
   wide?: boolean;
+  /** A bar across the whole width above the content, scrolling with it. */
+  top?: ReactNode;
 }) {
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView
-        style={[styles.safeArea, wide && styles.wide]}
+        style={styles.safeArea}
         edges={inTabs ? ['top', 'left', 'right'] : ['left', 'right']}>
         <ScrollView
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={[
-            styles.content,
+          contentContainerStyle={
             inTabs && {
-              paddingTop: TopTabInset + Spacing.four,
-              paddingBottom: BottomTabInset + Spacing.four,
-            },
-          ]}>
-          {children}
+              paddingTop: TopTabInset,
+              paddingBottom: BottomTabInset,
+            }
+          }>
+          {top}
+          <View style={[styles.content, !wide && styles.narrow]}>{children}</View>
         </ScrollView>
       </SafeAreaView>
     </ThemedView>
@@ -38,8 +41,8 @@ export function Screen({
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, flexDirection: 'row', justifyContent: 'center' },
-  safeArea: { flex: 1, maxWidth: MaxContentWidth },
-  wide: { maxWidth: '100%' },
-  content: { padding: Spacing.four, gap: Spacing.two },
+  container: { flex: 1 },
+  safeArea: { flex: 1 },
+  content: { padding: Spacing.four, gap: Spacing.two, width: '100%' },
+  narrow: { maxWidth: MaxContentWidth, alignSelf: 'center' },
 });

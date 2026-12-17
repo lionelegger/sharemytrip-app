@@ -8,6 +8,7 @@
     "account": "Account"
   },
   "budget": {
+    "activity": "Activity",
     "title": "Budget",
     "demoTitle": "Example trip",
     "paid": "Paid",
@@ -68,8 +69,8 @@
     "addRemove": "Add/Remove",
     "addFriends": "Add friends",
     "beforeAfter": "Before/After",
-    "filterAll": "All",
-    "filterMine": "My events",
+    "filterAll": "All events",
+    "filterMine": "My events only",
     "noneOfMine": "You don’t take part in any event yet."
   },
   "categories": {
@@ -209,6 +210,14 @@
     "empty": "No event has a place on the map yet. In an event, type a departure or arrival place and pick one of the suggestions.",
     "missing_one": "{{count}} event has no place on the map.",
     "missing_other": "{{count}} events have no place on the map."
+  },
+  "planView": {
+    "date": "Date",
+    "event": "Event",
+    "timeline": "Timeline",
+    "fixed": "Fixed",
+    "list": "List",
+    "detailed": "Detailed"
   },
   "tripNav": {
     "plan": "Plan",

@@ -8,6 +8,7 @@
     "account": "Compte"
   },
   "budget": {
+    "activity": "Activité",
     "title": "Budget",
     "demoTitle": "Voyage d'exemple",
     "paid": "Payé",
@@ -68,8 +69,8 @@
     "addRemove": "Ajouter/Retirer",
     "addFriends": "Ajouter des amis",
     "beforeAfter": "Avant/Après",
-    "filterAll": "Tout",
-    "filterMine": "Mes activités",
+    "filterAll": "Toutes les activités",
+    "filterMine": "Seulement les miennes",
     "noneOfMine": "Vous ne participez encore à aucune activité."
   },
   "categories": {
@@ -209,6 +210,14 @@
     "empty": "Aucun événement n'a encore de lieu sur la carte. Dans un événement, tape un lieu de départ ou d'arrivée et choisis une des suggestions.",
     "missing_one": "{{count}} événement n'a pas de lieu sur la carte.",
     "missing_other": "{{count}} événements n'ont pas de lieu sur la carte."
+  },
+  "planView": {
+    "date": "Date",
+    "event": "Activité",
+    "timeline": "Chronologie",
+    "fixed": "Fixe",
+    "list": "Liste",
+    "detailed": "Détaillée"
   },
   "tripNav": {
     "plan": "Plan",

@@ -5,7 +5,13 @@ import { StyleSheet, View } from 'react-native';
 
 import { BudgetTable } from '@/components/budget-table';
 import { BudgetView } from '@/components/budget-view';
-import { EventFilterChips, filterEvents, useEventFilter } from '@/components/event-filter';
+import {
+  filterEvents,
+  TripSubNav,
+  useEventFilter,
+  useSavedView,
+  type ViewOption,
+} from '@/components/event-filter';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { TripNav, tripNavHeader } from '@/components/trip-nav';
@@ -22,6 +28,24 @@ import { useAuth } from '@/lib/auth';
 import { getTrip, listMembers, type Member, type Trip } from '@/lib/trips';
 
 /** The trip's Budget tab: who paid what for each event, balances and refunds. */
+const BUDGET_VIEWS = ['list', 'detailed'] as const;
+type BudgetViewKey = (typeof BUDGET_VIEWS)[number];
+
+function budgetViewOptions(t: (key: string) => string): ViewOption<BudgetViewKey>[] {
+  return [
+    {
+      key: 'list',
+      label: t('planView.list'),
+      icon: { ios: 'list.bullet', android: 'list', web: 'list' },
+    },
+    {
+      key: 'detailed',
+      label: t('planView.detailed'),
+      icon: { ios: 'tablecells', android: 'table', web: 'table' },
+    },
+  ];
+}
+
 export default function TripBudgetScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useTranslation();
@@ -32,6 +56,7 @@ export default function TripBudgetScreen() {
   const [transfers, setTransfers] = useState<Transfer[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useEventFilter();
+  const [view, setView] = useSavedView('budgetView', BUDGET_VIEWS);
 
   const load = useCallback(async () => {
     try {
@@ -96,15 +121,25 @@ export default function TripBudgetScreen() {
           ),
         }}
       />
-      <Screen inTabs={false}>
+      <Screen
+        inTabs={false}
+        wide
+        top={
+          actions.length > 0 ? (
+            <TripSubNav
+              wide
+              filter={filter}
+              onFilter={setFilter}
+              views={budgetViewOptions(t)}
+              view={view}
+              onView={setView}
+            />
+          ) : null
+        }>
         {actions.length === 0 ? (
           <ThemedText themeColor="textSecondary">{t('trips.noActions')}</ThemedText>
         ) : (
           <>
-            <EventFilterChips value={filter} onChange={setFilter} />
-            {tableRecords.length === 0 ? (
-              <ThemedText themeColor="textSecondary">{t('trips.noneOfMine')}</ThemedText>
-            ) : null}
             <BudgetTable
               records={tableRecords}
               actions={tableActions}
@@ -112,7 +147,11 @@ export default function TripBudgetScreen() {
               budget={tableBudget}
               currency={trip.currency}
               me={me}
+              detailed={view === 'detailed'}
             />
+            {tableRecords.length === 0 ? (
+              <ThemedText themeColor="textSecondary">{t('trips.noneOfMine')}</ThemedText>
+            ) : null}
             <BudgetView
               names={names}
               actions={budgetActions}

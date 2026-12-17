@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { STATUS_COLORS } from '@/components/budget-view';
-import { EventFilterChips, filterEvents, useEventFilter } from '@/components/event-filter';
+import { filterEvents, TripSubNav, useEventFilter } from '@/components/event-filter';
 import { ThemedText } from '@/components/themed-text';
 import { TripMap } from '@/components/trip-map';
 import { TripNav, tripNavHeader } from '@/components/trip-nav';
@@ -90,11 +90,7 @@ export default function TripMapScreen() {
           ),
         }}
       />
-      {actions.length > 0 ? (
-        <View style={styles.filter}>
-          <EventFilterChips value={filter} onChange={setFilter} />
-        </View>
-      ) : null}
+      {actions.length > 0 ? <TripSubNav filter={filter} onFilter={setFilter} wide /> : null}
       {items.length === 0 ? (
         <View style={styles.message}>
           <ThemedText themeColor="textSecondary" style={styles.center}>
@@ -115,7 +111,6 @@ export default function TripMapScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  filter: { paddingHorizontal: Spacing.three, paddingVertical: Spacing.two },
   loading: { marginTop: Spacing.six },
   message: { flex: 1, padding: Spacing.four, justifyContent: 'center' },
   center: { textAlign: 'center' },

@@ -6,7 +6,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { STATUS_COLORS } from '@/components/budget-view';
 import { DayTimeline, ICON } from '@/components/day-timeline';
-import { EventFilterChips, filterEvents, useEventFilter } from '@/components/event-filter';
+import {
+  filterEvents,
+  TripSubNav,
+  useEventFilter,
+  useSavedView,
+  type ViewOption,
+} from '@/components/event-filter';
+import { FixedDay, PlanList } from '@/components/plan-views';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { TripNav, tripNavHeader } from '@/components/trip-nav';
@@ -18,6 +25,29 @@ import { timelineDays } from '@/domain/timeline';
 import { listActions, toBudgetActions, type ActionRecord } from '@/lib/actions';
 import { useAuth } from '@/lib/auth';
 import { getTrip, type Trip } from '@/lib/trips';
+
+const PLAN_VIEWS = ['timeline', 'fixed', 'list'] as const;
+type PlanView = (typeof PLAN_VIEWS)[number];
+
+function planViewOptions(t: (key: string) => string): ViewOption<PlanView>[] {
+  return [
+    {
+      key: 'timeline',
+      label: t('planView.timeline'),
+      icon: { ios: 'calendar.day.timeline.left', android: 'view_timeline', web: 'view_timeline' },
+    },
+    {
+      key: 'fixed',
+      label: t('planView.fixed'),
+      icon: { ios: 'rectangle.grid.1x2', android: 'view_agenda', web: 'view_agenda' },
+    },
+    {
+      key: 'list',
+      label: t('planView.list'),
+      icon: { ios: 'list.bullet', android: 'list', web: 'list' },
+    },
+  ];
+}
 
 /** Width of one day on a wide screen, and the space between days. */
 const DAY_WIDTH = 380;
@@ -35,6 +65,7 @@ export default function TripScreen() {
   const insets = useSafeAreaInsets();
   const [legendHeight, setLegendHeight] = useState(0);
   const [filter, setFilter] = useEventFilter();
+  const [view, setView] = useSavedView('planView', PLAN_VIEWS);
 
   const load = useCallback(async () => {
     try {
@@ -67,6 +98,7 @@ export default function TripScreen() {
   const me = session?.user.id;
   const isOwner = trip.owner_id === me;
   const shown = filterEvents(actions, filter, me);
+  const days = timelineDays(shown);
   const budgetActions = toBudgetActions(actions);
   const statusOf = new Map(actions.map((a, i) => [a.id, paymentStatus(budgetActions[i])]));
   const colorOf = (a: ActionRecord) => STATUS_COLORS[statusOf.get(a.id)!];
@@ -87,26 +119,50 @@ export default function TripScreen() {
           ...tripNavHeader(<TripNav tripId={trip.id} active="plan" settings={isOwner} />),
         }}
       />
-      <Screen inTabs={false} wide>
-        {actions.length > 0 && <EventFilterChips value={filter} onChange={setFilter} />}
+      <Screen
+        inTabs={false}
+        wide
+        top={
+          actions.length > 0 ? (
+            <TripSubNav
+              wide
+              filter={filter}
+              onFilter={setFilter}
+              views={planViewOptions(t)}
+              view={view}
+              onView={setView}
+            />
+          ) : null
+        }>
         {actions.length === 0 && (
           <ThemedText themeColor="textSecondary">{t('trips.noActions')}</ThemedText>
         )}
         {actions.length > 0 && shown.length === 0 && (
           <ThemedText themeColor="textSecondary">{t('trips.noneOfMine')}</ThemedText>
         )}
+        {view === 'list' && shown.length > 0 ? <PlanList days={days} colorOf={colorOf} /> : null}
         <View style={styles.days}>
-          {timelineDays(shown).map((day) => (
+          {(view === 'list'
+            ? []
+            : view === 'fixed'
+              ? // Only days where something starts: the rest would be an empty heading.
+                days.filter((d) => d.entries.some((e) => e.startsToday))
+              : days
+          ).map((day) => (
             <View key={day.date ?? 'undated'} style={{ width: columnWidth }}>
               <ThemedText style={styles.day}>
                 {day.date ? dayTitle(day.date, i18n.language) : t('trips.beforeAfter')}
               </ThemedText>
-              <DayTimeline
-                entries={day.entries}
-                width={columnWidth}
-                colorOf={colorOf}
-                undated={day.date === null}
-              />
+              {view === 'fixed' ? (
+                <FixedDay entries={day.entries} colorOf={colorOf} />
+              ) : (
+                <DayTimeline
+                  entries={day.entries}
+                  width={columnWidth}
+                  colorOf={colorOf}
+                  undated={day.date === null}
+                />
+              )}
             </View>
           ))}
         </View>

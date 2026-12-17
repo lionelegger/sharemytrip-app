@@ -4,11 +4,13 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Avatar } from '@/components/avatar';
 import { STATUS_COLORS } from '@/components/budget-view';
+import { EDGE_CELL_WIDTH, EdgeCell, when } from '@/components/plan-views';
 import { ThemedText } from '@/components/themed-text';
 import { TypeIcon } from '@/components/type-icon';
 import { FontFamily, Palette, Spacing } from '@/constants/theme';
 import { balanceStatus, paymentStatus, type TripBudget, type TripAction } from '@/domain/budget';
 import { formatMoney } from '@/i18n';
+import { splitDateTime } from '@/domain/money';
 import type { ActionRecord } from '@/lib/actions';
 import type { Member } from '@/lib/trips';
 
@@ -28,6 +30,7 @@ export function BudgetTable({
   budget,
   currency,
   me,
+  detailed = false,
 }: {
   records: ActionRecord[];
   actions: TripAction[];
@@ -35,16 +38,30 @@ export function BudgetTable({
   budget: TripBudget;
   currency: string;
   me: string | undefined;
+  /** Also show each event's start and end (time and place), after its name. */
+  detailed?: boolean;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const money = (n: number) => formatMoney(n, currency);
   const balanceOf = new Map(budget.members.map((b) => [b.memberId, b]));
 
   return (
-    <ScrollView horizontal contentContainerStyle={styles.scroll}>
+    <ScrollView horizontal style={styles.bleed} contentContainerStyle={styles.scroll}>
       <View style={styles.table}>
         <View style={[styles.row, styles.head]}>
-          <ThemedText style={[styles.event, styles.headText]}>{t('action.events')}</ThemedText>
+          <ThemedText style={[styles.event, styles.headText, styles.left]}>
+            {t('budget.activity')}
+          </ThemedText>
+          {detailed ? (
+            <>
+              <ThemedText style={[styles.edge, styles.headText, styles.left]}>
+                {t('action.departure')}
+              </ThemedText>
+              <ThemedText style={[styles.edge, styles.headText, styles.left]}>
+                {t('action.arrival')}
+              </ThemedText>
+            </>
+          ) : null}
           {members.map((m) => (
             <View key={m.user_id} style={[styles.member, styles.center]}>
               <Avatar avatar={m.avatar} name={m.first_name || m.email || '?'} size={40} />
@@ -72,6 +89,15 @@ export function BudgetTable({
                   </ThemedText>
                 </Pressable>
               </Link>
+              {detailed ? (
+                <>
+                  <EdgeCell time={splitDateTime(record.start_at).time} place={record.start_name} />
+                  <EdgeCell
+                    time={when(record.end_at, i18n.language, splitDateTime(record.start_at).date)}
+                    place={record.end_name}
+                  />
+                </>
+              ) : null}
               {members.map((m) => {
                 const shares = action.participantIds.includes(m.user_id);
                 const paid = action.payments
@@ -96,6 +122,7 @@ export function BudgetTable({
           <ThemedText style={[styles.event, styles.bold, styles.right]}>
             {t('budget.totalPaid')}
           </ThemedText>
+          {detailed ? <View style={styles.edges} /> : null}
           {members.map((m) => (
             <ThemedText key={m.user_id} style={[styles.member, styles.num, styles.bold]}>
               {money(balanceOf.get(m.user_id)?.paid ?? 0)}
@@ -109,6 +136,7 @@ export function BudgetTable({
           <ThemedText style={[styles.event, styles.right]} themeColor="textSecondary">
             {t('budget.totalTrip')}
           </ThemedText>
+          {detailed ? <View style={styles.edges} /> : null}
           {members.map((m) => (
             <ThemedText key={m.user_id} style={[styles.member, styles.num]}>
               {money(balanceOf.get(m.user_id)?.share ?? 0)}
@@ -120,6 +148,7 @@ export function BudgetTable({
           <ThemedText style={[styles.event, styles.bold, styles.right]}>
             {t('budget.stillToPay')}
           </ThemedText>
+          {detailed ? <View style={styles.edges} /> : null}
           {members.map((m) => {
             const b = balanceOf.get(m.user_id);
             if (!b) return <View key={m.user_id} style={styles.member} />;
@@ -143,8 +172,11 @@ export function BudgetTable({
 }
 
 const styles = StyleSheet.create({
-  scroll: { flexGrow: 1, justifyContent: 'center' },
-  table: { backgroundColor: '#ffffff', borderRadius: 4, overflow: 'hidden' },
+  // Edge to edge and right under the bar: past the page's padding, to give
+  // the columns more room.
+  bleed: { marginHorizontal: -Spacing.four, marginTop: -Spacing.four },
+  scroll: { flexGrow: 1 },
+  table: { backgroundColor: '#ffffff', flexGrow: 1 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -156,10 +188,18 @@ const styles = StyleSheet.create({
   head: { paddingVertical: Spacing.two },
   headText: { fontFamily: FontFamily.bold, color: Palette.darkgrey, textAlign: 'center' },
   totals: { backgroundColor: '#f5f5f5' },
-  event: { width: EVENT_COL, paddingHorizontal: Spacing.two },
+  // The events column takes the room left over on a wide screen.
+  event: {
+    width: EVENT_COL,
+    flexGrow: 1,
+    paddingHorizontal: Spacing.two,
+    paddingLeft: Spacing.four,
+  },
   eventCell: {
     width: EVENT_COL,
+    flexGrow: 1,
     paddingHorizontal: Spacing.two,
+    paddingLeft: Spacing.four,
     paddingVertical: Spacing.two,
     flexDirection: 'row',
     alignItems: 'center',
@@ -174,10 +214,13 @@ const styles = StyleSheet.create({
   },
   member: { width: MEMBER_COL, paddingHorizontal: Spacing.one },
   meName: { fontFamily: FontFamily.bold, color: Palette.danger },
-  price: { width: PRICE_COL, paddingHorizontal: Spacing.two },
+  price: { width: PRICE_COL + Spacing.two, paddingLeft: Spacing.two, paddingRight: Spacing.four },
   center: { alignItems: 'center' },
   num: { textAlign: 'center', fontSize: 16 },
   right: { textAlign: 'right' },
+  left: { textAlign: 'left' },
+  edge: { width: EDGE_CELL_WIDTH, paddingHorizontal: Spacing.two },
+  edges: { width: 2 * EDGE_CELL_WIDTH },
   bold: { fontFamily: FontFamily.bold },
   paid: { color: Palette.primary },
   muted: { color: Palette.lightgrey },
