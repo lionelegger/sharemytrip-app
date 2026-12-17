@@ -200,7 +200,6 @@
     "invalidCurrency": "Utilise un code de devise à 3 lettres, comme EUR ou CHF.",
     "endBeforeStart": "Le voyage ne peut pas finir avant de commencer.",
     "currencyLocked": "La devise ne peut plus changer une fois que le voyage a des activités, car leurs taux de change en dépendent.",
-    "dangerZone": "Supprimer ce voyage",
     "delete": "Supprimer le voyage",
     "deleteTitle": "Supprimer « {{name}} » ?",
     "deleteMessage": "Toutes ses activités, paiements et remboursements seront supprimés pour tous les voyageurs. C'est définitif.",

@@ -200,7 +200,6 @@
     "invalidCurrency": "Use a 3-letter currency code, like EUR or CHF.",
     "endBeforeStart": "The trip cannot end before it starts.",
     "currencyLocked": "The currency cannot change once the trip has activities, because their exchange rates depend on it.",
-    "dangerZone": "Delete this trip",
     "delete": "Delete trip",
     "deleteTitle": "Delete “{{name}}”?",
     "deleteMessage": "All its activities, payments and refunds will be deleted for every traveller. This cannot be undone.",

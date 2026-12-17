@@ -1,13 +1,15 @@
+import { SymbolView } from 'expo-symbols';
+import lightSymbol from 'expo-symbols/androidWeights/light';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Avatar } from '@/components/avatar';
 import { cardStyles } from '@/components/budget-view';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Button, Chip, ErrorText, TextField } from '@/components/ui/form';
-import { Spacing } from '@/constants/theme';
+import { Button, ErrorText, TextField } from '@/components/ui/form';
+import { Palette, Spacing } from '@/constants/theme';
 import { confirm } from '@/lib/confirm';
 import { createInvite, inviteUrl, removeMember, shareInvite } from '@/lib/invites';
 import { addMemberByEmail, listMembers, type Member, type Trip } from '@/lib/trips';
@@ -91,7 +93,21 @@ export function TravellersSettings({ trip, me }: { trip: Trip; me: string }) {
                 {t('trips.owner')}
               </ThemedText>
             ) : (
-              <Chip label={t('action.remove')} selected={false} onPress={() => remove(m)} />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${t('action.remove')} ${m.first_name || m.email || ''}`}
+                onPress={() => remove(m)}
+                style={({ pressed }) => [styles.remove, pressed && styles.pressed]}>
+                <SymbolView
+                  name={{ ios: 'trash', android: 'delete', web: 'delete' }}
+                  weight={{ ios: 'light', android: lightSymbol }}
+                  size={16}
+                  tintColor={Palette.primary}
+                />
+                <ThemedText type="small" style={styles.removeText}>
+                  {t('action.remove')}
+                </ThemedText>
+              </Pressable>
             )}
           </View>
         ))}
@@ -102,15 +118,21 @@ export function TravellersSettings({ trip, me }: { trip: Trip; me: string }) {
       </ThemedText>
       <Button title={t('invite.create')} onPress={invite} busy={busy} />
       {info ? <ThemedText type="small">{info}</ThemedText> : null}
-      <TextField
-        label={t('trips.addMember')}
-        placeholder="friend@example.com"
-        value={email}
-        onChangeText={setEmail}
-        autoCapitalize="none"
-        keyboardType="email-address"
-      />
-      <Button title={t('trips.add')} onPress={addByEmail} variant="secondary" />
+      {/* The email and its Add button on one line. */}
+      <View style={styles.addRow}>
+        <View style={styles.grow}>
+          <TextField
+            label={t('trips.addMember')}
+            placeholder="friend@example.com"
+            value={email}
+            onChangeText={setEmail}
+            autoCapitalize="none"
+            keyboardType="email-address"
+            onSubmitEditing={addByEmail}
+          />
+        </View>
+        <Button title={t('trips.add')} onPress={addByEmail} variant="secondary" />
+      </View>
       <ErrorText message={error} />
     </>
   );
@@ -119,4 +141,18 @@ export function TravellersSettings({ trip, me }: { trip: Trip; me: string }) {
 const styles = StyleSheet.create({
   member: { alignItems: 'center', gap: Spacing.three },
   grow: { flex: 1 },
+  addRow: { flexDirection: 'row', alignItems: 'flex-end', gap: Spacing.two },
+  remove: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.one,
+    paddingHorizontal: Spacing.two,
+    paddingVertical: Spacing.one,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#cccccc',
+    backgroundColor: '#ffffff',
+  },
+  removeText: { color: Palette.primary },
+  pressed: { opacity: 0.6 },
 });

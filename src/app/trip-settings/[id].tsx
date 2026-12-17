@@ -1,9 +1,10 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
+import lightSymbol from 'expo-symbols/androidWeights/light';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
-import { cardStyles } from '@/components/budget-view';
 import { ColorPicker, TRIP_COLORS } from '@/components/color-picker';
 import { Screen } from '@/components/screen';
 import { TravellersSettings } from '@/components/travellers-settings';
@@ -11,7 +12,7 @@ import { TripNav, tripNavHeader } from '@/components/trip-nav';
 import { ThemedText } from '@/components/themed-text';
 import { DateTimeField } from '@/components/ui/date-time-field';
 import { Button, ErrorText, Field, TextField } from '@/components/ui/form';
-import { Spacing } from '@/constants/theme';
+import { Palette, Spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { confirm } from '@/lib/confirm';
 import {
@@ -255,10 +256,22 @@ export default function TripSettingsScreen() {
 
       <TravellersSettings trip={current} me={session.user.id} />
 
-      <ThemedText type="smallBold" style={cardStyles.section}>
-        {t('tripSettings.dangerZone')}
-      </ThemedText>
-      <Button title={t('tripSettings.delete')} variant="danger" onPress={remove} disabled={busy} />
+      {/* Deleting is rare and final: a quiet link at the very end, confirmed first. */}
+      <Pressable
+        accessibilityRole="button"
+        onPress={remove}
+        disabled={busy}
+        style={({ pressed }) => [styles.delete, (pressed || busy) && styles.dimmed]}>
+        <SymbolView
+          name={{ ios: 'trash', android: 'delete', web: 'delete' }}
+          weight={{ ios: 'light', android: lightSymbol }}
+          size={16}
+          tintColor={Palette.danger}
+        />
+        <ThemedText type="small" style={styles.deleteText}>
+          {t('tripSettings.delete')}
+        </ThemedText>
+      </Pressable>
     </Screen>
   );
 }
@@ -335,5 +348,15 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   locked: { opacity: 0.5 },
   // Where the header showed it before the trip navigation took its place.
+  delete: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: Spacing.one,
+    marginTop: Spacing.five,
+    paddingVertical: Spacing.one,
+  },
+  deleteText: { color: Palette.danger },
+  dimmed: { opacity: 0.6 },
   saveState: { alignSelf: 'flex-end', marginBottom: -Spacing.three },
 });
