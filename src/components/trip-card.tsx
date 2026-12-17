@@ -60,7 +60,7 @@ export function TripCard({ trip, me }: { trip: TripWithMembers; me: string | und
           <Pressable
             style={styles.person}
             accessibilityRole="button"
-            accessibilityLabel={others.length > 0 ? t('trips.addRemove') : t('trips.addFriends')}
+            accessibilityLabel={t('trips.addRemove')}
             onPress={() =>
               router.push({ pathname: '/trip-settings/[id]', params: { id: trip.id } })
             }>
@@ -68,7 +68,7 @@ export function TripCard({ trip, me }: { trip: TripWithMembers; me: string | und
               <ThemedText style={styles.plus}>+</ThemedText>
             </View>
             <ThemedText style={styles.personName} numberOfLines={1}>
-              {others.length > 0 ? t('trips.addRemove') : t('trips.addFriends')}
+              {t('trips.addRemove')}
             </ThemedText>
           </Pressable>
         ) : null}

@@ -1,11 +1,12 @@
 import { Link } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Avatar } from '@/components/avatar';
 import { STATUS_COLORS } from '@/components/budget-view';
-import { DATE_COL, EDGE_CELL_WIDTH, EdgeCell, shortDate, when } from '@/components/plan-views';
+import { DATE_COL, shortDate, when } from '@/components/plan-views';
 import { SortHeader, SortMark } from '@/components/sort-header';
 import { ThemedText } from '@/components/themed-text';
 import { TypeIcon } from '@/components/type-icon';
@@ -34,7 +35,6 @@ export function BudgetTable({
   budget,
   currency,
   me,
-  detailed = false,
 }: {
   records: ActionRecord[];
   actions: TripAction[];
@@ -42,26 +42,21 @@ export function BudgetTable({
   budget: TripBudget;
   currency: string;
   me: string | undefined;
-  /** Also show each event's start and end (time and place), after its name. */
-  detailed?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const { width } = useWindowDimensions();
-  // On a narrow screen columns go one by one: End, then Start, then Date.
-  const show = { date: true, start: detailed, end: detailed };
-  const used = () =>
-    EVENT_COL +
-    members.length * MEMBER_COL +
-    PRICE_COL +
-    Spacing.two +
-    (show.date ? DATE_COL : 0) +
-    (show.start ? EDGE_CELL_WIDTH : 0) +
-    (show.end ? EDGE_CELL_WIDTH : 0);
-  for (const column of ['end', 'start', 'date'] as const) {
-    if (used() <= width) break;
-    show[column] = false;
-  }
-  const edgeSpace = ((show.start ? 1 : 0) + (show.end ? 1 : 0)) * EDGE_CELL_WIDTH;
+  // On a narrow screen the date column goes, to leave room for the amounts.
+  const showDate =
+    EVENT_COL + members.length * MEMBER_COL + PRICE_COL + Spacing.two + DATE_COL <= width;
+  // Activities whose start and end are open.
+  const [open, setOpen] = useState<Set<string>>(new Set());
+  const toggle = (id: string) =>
+    setOpen((o) => {
+      const next = new Set(o);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   // Whole units in the table: easier to scan than cents.
   const money = (n: number) => formatWholeMoney(n, currency);
   const balanceOf = new Map(budget.members.map((b) => [b.memberId, b]));
@@ -77,8 +72,6 @@ export function BudgetTable({
       const action = actions[i];
       const record = records[i];
       if (key === 'activity') return action.name;
-      if (key === 'start') return record.start_at ?? record.start_name;
-      if (key === 'end') return record.end_at ?? endPlace(record);
       if (key === 'price') return action.price;
       if (key.startsWith('member:')) {
         const id = key.slice('member:'.length);
@@ -105,10 +98,8 @@ export function BudgetTable({
     <ScrollView horizontal style={styles.bleed} contentContainerStyle={styles.scroll}>
       <View style={styles.table}>
         <View style={[styles.row, styles.head]}>
-          {show.date && header('date', t('planView.date'), styles.date)}
+          {showDate && header('date', t('planView.date'), styles.date)}
           {header('activity', t('budget.activity'), styles.event)}
-          {show.start && header('start', t('action.departure'), styles.edge)}
-          {show.end && header('end', t('action.arrival'), styles.edge)}
           {members.map((m) => {
             const column = `member:${m.user_id}`;
             const dir = sort?.key === column ? sort.dir : null;
@@ -140,32 +131,72 @@ export function BudgetTable({
           const action = actions[index];
           const record = records[index];
           const status = paymentStatus(action);
+          // The start and the end, each as 'time · place', without what is unknown.
+          const lines = [
+            [splitDateTime(record.start_at).time, record.start_name],
+            [
+              when(record.end_at, i18n.language, splitDateTime(record.start_at).date),
+              endPlace(record),
+            ],
+          ]
+            .map((parts) => parts.filter(Boolean).join(' · '))
+            .filter(Boolean);
+          const isOpen = open.has(action.id);
           return (
             <View key={action.id} style={[styles.row, i % 2 === 1 && styles.striped]}>
-              {show.date && (
+              {showDate && (
                 <ThemedText style={styles.date}>
                   {record.start_at
                     ? shortDate(splitDateTime(record.start_at).date, i18n.language)
                     : t('trips.beforeAfter')}
                 </ThemedText>
               )}
-              <Link href={{ pathname: '/action/[id]', params: { id: action.id } }} asChild>
-                <Pressable style={styles.eventCell}>
-                  <TypeIcon typeKey={record.type_key} color={STATUS_COLORS[status]} size={30} />
-                  <ThemedText style={styles.eventName} numberOfLines={2}>
-                    {action.name}
-                  </ThemedText>
-                </Pressable>
-              </Link>
-              {show.start && (
-                <EdgeCell time={splitDateTime(record.start_at).time} place={record.start_name} />
-              )}
-              {show.end && (
-                <EdgeCell
-                  time={when(record.end_at, i18n.language, splitDateTime(record.start_at).date)}
-                  place={endPlace(record)}
-                />
-              )}
+              <View style={styles.eventCol}>
+                <View style={styles.eventLine}>
+                  <Link href={{ pathname: '/action/[id]', params: { id: action.id } }} asChild>
+                    <Pressable style={styles.eventCell}>
+                      <TypeIcon typeKey={record.type_key} color={STATUS_COLORS[status]} size={30} />
+                      <ThemedText style={styles.eventName} numberOfLines={2}>
+                        {action.name}
+                      </ThemedText>
+                    </Pressable>
+                  </Link>
+                  {lines.length > 0 ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={action.name}
+                      accessibilityState={{ expanded: isOpen }}
+                      onPress={() => toggle(action.id)}
+                      hitSlop={8}
+                      style={({ pressed }) => [styles.chevron, pressed && styles.pressed]}>
+                      <SymbolView
+                        name={
+                          isOpen
+                            ? {
+                                ios: 'chevron.up',
+                                android: 'keyboard_arrow_up',
+                                web: 'keyboard_arrow_up',
+                              }
+                            : {
+                                ios: 'chevron.down',
+                                android: 'keyboard_arrow_down',
+                                web: 'keyboard_arrow_down',
+                              }
+                        }
+                        size={18}
+                        tintColor={isOpen ? Palette.darkgrey : '#aaaaaa'}
+                      />
+                    </Pressable>
+                  ) : null}
+                </View>
+                {isOpen
+                  ? lines.map((line) => (
+                      <ThemedText key={line} style={styles.detail}>
+                        {line}
+                      </ThemedText>
+                    ))
+                  : null}
+              </View>
               {members.map((m) => {
                 const shares = action.participantIds.includes(m.user_id);
                 const paid = paidBy(action, m.user_id);
@@ -185,11 +216,10 @@ export function BudgetTable({
         })}
 
         <View style={[styles.row, styles.totals]}>
-          {show.date && <View style={styles.date} />}
+          {showDate && <View style={styles.date} />}
           <ThemedText style={[styles.event, styles.bold, styles.right]}>
             {t('budget.totalPaid')}
           </ThemedText>
-          {edgeSpace > 0 && <View style={{ width: edgeSpace }} />}
           {members.map((m) => (
             <ThemedText key={m.user_id} style={[styles.member, styles.num, styles.bold]}>
               {money(balanceOf.get(m.user_id)?.paid ?? 0)}
@@ -200,11 +230,10 @@ export function BudgetTable({
           </ThemedText>
         </View>
         <View style={styles.row}>
-          {show.date && <View style={styles.date} />}
+          {showDate && <View style={styles.date} />}
           <ThemedText style={[styles.event, styles.right]} themeColor="textSecondary">
             {t('budget.totalTrip')}
           </ThemedText>
-          {edgeSpace > 0 && <View style={{ width: edgeSpace }} />}
           {members.map((m) => (
             <ThemedText key={m.user_id} style={[styles.member, styles.num]}>
               {money(balanceOf.get(m.user_id)?.share ?? 0)}
@@ -213,11 +242,10 @@ export function BudgetTable({
           <ThemedText style={[styles.price, styles.num]}>{money(budget.totalPrice)}</ThemedText>
         </View>
         <View style={[styles.row, styles.totals]}>
-          {show.date && <View style={styles.date} />}
+          {showDate && <View style={styles.date} />}
           <ThemedText style={[styles.event, styles.bold, styles.right]}>
             {t('budget.stillToPay')}
           </ThemedText>
-          {edgeSpace > 0 && <View style={{ width: edgeSpace }} />}
           {members.map((m) => {
             const b = balanceOf.get(m.user_id);
             if (!b) return <View key={m.user_id} style={styles.member} />;
@@ -262,17 +290,25 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     paddingHorizontal: Spacing.two,
   },
-  eventCell: {
+  eventCol: {
     width: EVENT_COL,
     flexGrow: 1,
     paddingHorizontal: Spacing.two,
     paddingVertical: Spacing.two,
+  },
+  eventLine: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
+  eventCell: {
+    flexShrink: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
   },
+  chevron: { padding: 2, borderRadius: 4 },
+  pressed: { opacity: 0.5 },
+  // An open activity's start and end, under its name.
+  detail: { marginLeft: 30 + Spacing.two, fontSize: 14, lineHeight: 18, color: Palette.darkgrey },
   eventName: {
-    flex: 1,
+    flexShrink: 1,
     color: Palette.primary,
     fontFamily: FontFamily.bold,
     fontSize: 16,
@@ -287,7 +323,6 @@ const styles = StyleSheet.create({
   date: { width: DATE_COL, paddingLeft: Spacing.four, paddingRight: Spacing.two, fontSize: 16 },
   right: { textAlign: 'right' },
   left: { textAlign: 'left' },
-  edge: { width: EDGE_CELL_WIDTH, paddingHorizontal: Spacing.two },
   bold: { fontFamily: FontFamily.bold },
   paid: { color: Palette.primary },
   muted: { color: Palette.lightgrey },

@@ -67,7 +67,6 @@
     "noActions": "Pas encore d’activité : le budget apparaîtra ici.",
     "notFound": "Ce voyage n’existe pas ou n’est pas partagé avec vous.",
     "addRemove": "Voyageurs",
-    "addFriends": "Ajouter des amis",
     "beforeAfter": "Sans date",
     "filterAll": "Toutes les activités",
     "filterMine": "Seulement les miennes",
@@ -237,8 +236,7 @@
     "date": "Date",
     "event": "Activité",
     "timeline": "Chronologie",
-    "list": "Liste",
-    "detailed": "Détaillée"
+    "list": "Liste"
   },
   "tripNav": {
     "plan": "Plan",

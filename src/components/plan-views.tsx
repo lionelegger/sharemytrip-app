@@ -215,7 +215,6 @@ export function EdgeCell({ time, place }: { time: string; place: string | null }
   );
 }
 
-export const EDGE_CELL_WIDTH = EDGE_COL;
 
 const styles = StyleSheet.create({
   // Edge to edge right under the bar, as the budget's table.
