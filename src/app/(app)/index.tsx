@@ -1,5 +1,5 @@
 import { Redirect, router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
@@ -20,18 +20,24 @@ export default function TripsScreen() {
   const [trips, setTrips] = useState<TripWithMembers[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(() => {
-    // Back from signing in with an invite link: finish joining first.
-    const invite = pendingInvite();
-    setPending(invite);
-    if (invite || !userId) return;
+  const fetchTrips = useCallback(() => {
+    if (!userId || pendingInvite()) return;
     listTrips()
       .then(setTrips)
       .catch((e: Error) => setError(e.message));
-    // Reload when the signed-in user changes: right after signing in, the
-    // screen can mount before the client has the new session.
   }, [userId]);
-  useFocusEffect(load);
+  // Load when the screen mounts or the user changes: right after signing in,
+  // the screen appears without a focus event, so the focus effect alone
+  // would leave the list empty.
+  useEffect(fetchTrips, [fetchTrips]);
+  // And again on coming back to it, to show changes made elsewhere.
+  useFocusEffect(
+    useCallback(() => {
+      // Back from signing in with an invite link: finish joining first.
+      setPending(pendingInvite());
+      fetchTrips();
+    }, [fetchTrips]),
+  );
 
   if (pending)
     return <Redirect href={{ pathname: '/invite/[token]', params: { token: pending } }} />;
