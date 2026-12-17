@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Avatar } from '@/components/avatar';
 import { ThemedText } from '@/components/themed-text';
@@ -30,6 +30,9 @@ export function TripCard({ trip, me }: { trip: TripWithMembers; me: string | und
   const others = trip.members.filter((m) => m.user_id !== me);
   const isOwner = trip.owner_id === me;
   const dates = tripDates(trip.date_start, trip.date_end, i18n.language);
+  // On a phone the travellers go under the name and dates: side by side the
+  // name gets squeezed and cut (wrapping alone does not do it on a phone).
+  const stacked = useWindowDimensions().width < 600;
 
   return (
     <Pressable
@@ -38,16 +41,17 @@ export function TripCard({ trip, me }: { trip: TripWithMembers; me: string | und
       style={({ pressed }) =>
         StyleSheet.flatten([
           styles.card,
+          stacked && styles.stacked,
           { backgroundColor: trip.color ?? Palette.primary },
           pressed && styles.pressed,
         ])
       }>
-      <View style={styles.title}>
+      <View style={[styles.title, stacked && styles.titleStacked]}>
         <ThemedText style={styles.name}>{trip.name}</ThemedText>
         {dates ? <ThemedText style={styles.dates}>{dates}</ThemedText> : null}
       </View>
 
-      <View style={styles.people}>
+      <View style={[styles.people, stacked && styles.peopleStacked]}>
         {others.map((m) => (
           <View key={m.user_id} style={styles.person}>
             <Avatar avatar={m.avatar} name={m.first_name || m.email || '?'} size={AVATAR} />
@@ -90,8 +94,11 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.four,
     paddingHorizontal: Spacing.four,
   },
+  stacked: { flexDirection: 'column', flexWrap: 'nowrap', alignItems: 'stretch' },
   pressed: { opacity: 0.85 },
   title: { flexGrow: 1, flexShrink: 1, flexBasis: 200, gap: Spacing.one },
+  // In a column a basis of 200 would be a height: let the text size it.
+  titleStacked: { flexBasis: 'auto', flexGrow: 0 },
   name: { color: '#ffffff', fontFamily: FontFamily.bold, fontSize: 32, lineHeight: 38 },
   dates: { color: 'rgba(255,255,255,0.8)', fontSize: 18, lineHeight: 24 },
   people: {
@@ -102,6 +109,7 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
     marginLeft: 'auto',
   },
+  peopleStacked: { marginLeft: 0, alignSelf: 'flex-end' },
   person: { alignItems: 'center', gap: 2, width: 64 },
   personName: { color: '#ffffff', fontSize: 13, lineHeight: 18, textAlign: 'center' },
   add: {
